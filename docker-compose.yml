@@ -1,0 +1,12 @@
+# Runs the suite in a container, the same way CI does:
+#   docker compose run --rm tests
+#   docker compose run --rm tests --project=api
+# Reports appear in ./playwright-report and ./test-results on your machine.
+services:
+  tests:
+    build: .
+    ipc: host # Chromium needs more shared memory than the Docker default
+    init: true
+    volumes:
+      - ./playwright-report:/app/playwright-report
+      - ./test-results:/app/test-results

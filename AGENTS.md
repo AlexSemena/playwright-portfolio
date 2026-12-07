@@ -1,0 +1,39 @@
+# AGENTS.md
+
+Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people who work in this repo.
+
+## Project
+
+- Playwright Test + TypeScript tests for [Toolshop](https://practicesoftwaretesting.com), a public demo shop.
+- `src/` holds the framework:
+  - `src/api` - API client and Zod schemas
+  - `src/fixtures` - fixtures and custom matchers
+  - `src/pages`, `src/components` - page objects and component objects
+  - `src/utils` - small helpers (money, text)
+- `tests/api` holds API tests, `tests/ui` holds UI tests. `tests/health.setup.ts` is a health check that the other projects depend on.
+- `test-cases/` holds plain test cases. The `case-to-spec` skill turns them into specs.
+
+## Commands
+
+- `npm test` runs all tests on the installed Google Chrome (no browser download).
+- `npx playwright test tests/ui/cart.spec.ts --project=chromium` runs one file on one project.
+- `npm run check` runs the type check and ESLint. Run it before you finish.
+
+## Rules for test code
+
+1. Import `test` and `expect` from `src/fixtures`, not from `@playwright/test`.
+2. Keep locators and actions in page objects and components. Keep assertions in tests.
+3. Pick locators in this order: `getByRole`, `getByLabel`, `getByText`, then `getByTestId` (the shop uses `data-test`). Use CSS only when nothing else exists, and add a comment that says why.
+4. Do not use `waitForTimeout`, `networkidle` or `force: true`. Wait with web-first assertions (`await expect(locator).toHaveText(...)`) or `locator.waitFor()`.
+5. Await every Playwright call. ESLint fails on a floating promise.
+6. Get test data from the API (`api` fixture) or make it through the API (`guestCart`, `emptyCart`). Do not hard-code ids or prices: the shop is shared, and other people change its data.
+7. Check API responses with the Zod schemas in `src/api/schemas.ts` and `expect(body).toMatchSchema(...)`. Check status codes with `await expect(response).toHaveStatus(...)`.
+8. Make every UI test pass on the `chromium` and the `mobile` project. Components handle the phone layout (collapsed menu, Filters button). Tests do not branch on the screen size.
+9. Test one behavior in one test, and say that behavior in the title. Use the `@smoke` tag for the critical path only.
+10. When a test comes from a test case, keep the case id in the title and in an annotation.
+11. Use guest flows only: no login, no sign-up, no contact form.
+
+## Definition of done
+
+- `npm run check` passes.
+- The changed spec passes on `chromium` and `mobile` three times in a row: `npx playwright test <spec> --repeat-each=3`.

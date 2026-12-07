@@ -1,0 +1,48 @@
+# GitLab CI: the same suite, run in the official Playwright image.
+# The image tag must match the @playwright/test version in package.json.
+
+stages:
+  - check
+  - test
+
+default:
+  image: mcr.microsoft.com/playwright:v1.65.2-noble
+  interruptible: true
+
+variables:
+  BROWSERS: all # the image ships Chromium, Firefox and WebKit
+  npm_config_cache: $CI_PROJECT_DIR/.npm
+
+.npm-install:
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  before_script:
+    - npm ci
+
+check:
+  stage: check
+  extends: .npm-install
+  script:
+    - npm run typecheck
+    - npm run lint
+
+test:
+  stage: test
+  extends: .npm-install
+  # Two jobs, one shard each. GitLab sets CI_NODE_INDEX and CI_NODE_TOTAL.
+  parallel: 2
+  script:
+    - npx playwright test --shard="$CI_NODE_INDEX/$CI_NODE_TOTAL"
+  artifacts:
+    when: always
+    expire_in: 2 weeks
+    paths:
+      - playwright-report/
+      - test-results/
+    reports:
+      # GitLab shows these results in the pipeline "Tests" tab and in merge requests.
+      junit: test-results/junit.xml

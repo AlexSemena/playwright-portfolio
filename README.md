@@ -1,0 +1,126 @@
+# Playwright + TypeScript test automation
+
+[![Playwright tests](https://github.com/AlexSemena/playwright-portfolio/actions/workflows/playwright.yml/badge.svg)](https://github.com/AlexSemena/playwright-portfolio/actions/workflows/playwright.yml)
+
+UI and API tests for [Toolshop](https://practicesoftwaretesting.com), a public demo shop made for test-automation practice.
+I built this repo to show how I set up a Playwright Test project from zero: page objects, custom fixtures,
+API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflow that turns plain test cases into specs.
+
+## What is inside
+
+**Playwright Test**
+
+- Custom fixtures ([src/fixtures/index.ts](src/fixtures/index.ts)): page objects, a typed API client, an option fixture for the API URL,
+  a factory fixture that makes a guest cart through the API, and teardown that deletes the test data.
+- Projects ([playwright.config.ts](playwright.config.ts)): `api`, `chromium`, `mobile` (Pixel 7), and also `firefox` and `webkit` in Docker and CI.
+  A `health` setup project runs first. If the shop's API is down, you get one clear failure, not a red wall of UI tests.
+- Parallel workers, 2 shards in CI, retries in CI only.
+- Reporters: list, HTML and JUnit. Traces and screenshots on failure, video in CI.
+  A failed test also gets its API calls (method, URL, status, time) attached to the report.
+- Custom matchers ([src/fixtures/matchers.ts](src/fixtures/matchers.ts)): `toMatchSchema` (Zod) and `toHaveStatus`.
+  Their failure messages show what is wrong, so a red CI run needs no rerun to understand it.
+
+**Page Object Model**
+
+- Pages ([src/pages](src/pages)) and components ([src/components](src/components)). Pages own locators and actions; tests own assertions.
+- Components handle the phone layout: the header opens the collapsed menu, the filters open the "Filters" panel.
+  The same tests run on desktop and mobile, with no `if` in the tests.
+- Page-object actions run inside `test.step`, so the HTML report reads like a test case.
+
+**API tests** ([tests/api](tests/api))
+
+- Status codes, headers, pagination, filters, sorting and search.
+- Zod schemas ([src/api/schemas.ts](src/api/schemas.ts)) give the runtime check and the TypeScript type from one source:
+  a generic pagination envelope, a recursive category tree, and `extend` / `omit` / `pick` for related shapes.
+- Negative cases: 404 for unknown ids, and 422 validation errors as a data-driven table.
+- A full guest-cart lifecycle: create, add, update, remove, delete.
+- The shop UI sends its filters with the new HTTP `QUERY` method. One test checks that `GET` and `QUERY` return the same products.
+
+**UI tests checked against the API** ([tests/ui](tests/ui))
+
+- UI tests take the expected data from the API, not from hard-coded values.
+  Example: the sort test compares the order on the page with the API order for the same filters.
+- One sort test does not use the API at all, so it also catches a bug that the UI and the API share.
+
+**Docker and CI**
+
+- [Dockerfile](Dockerfile): the official Playwright image, pinned to the same version as `@playwright/test`. Arguments go to `playwright test`.
+- [GitHub Actions](.github/workflows/playwright.yml): type check and lint, then the tests in the Docker image in 2 shards,
+  then one merged HTML report and one JUnit file as artifacts.
+- [GitLab CI](.gitlab-ci.yml): the same suite in the Playwright image, 2 parallel shards, JUnit results in the pipeline "Tests" tab.
+
+**AI workflow** ([docs/ai-workflow.md](docs/ai-workflow.md))
+
+- Plain test cases ([test-cases/cart.md](test-cases/cart.md)) go to a Claude Code skill ([.claude/skills/case-to-spec](.claude/skills/case-to-spec/SKILL.md)).
+  It writes the spec with the repo's page objects and fixtures, runs it on desktop and mobile, and reports to the reviewer.
+  [tests/ui/cart.spec.ts](tests/ui/cart.spec.ts) was made this way.
+- The rules for agents and for people are in [AGENTS.md](AGENTS.md).
+
+**Code quality**
+
+- Strict TypeScript. ESLint with type-aware `typescript-eslint` and `eslint-plugin-playwright`: a missing `await` fails the lint.
+
+## Run it
+
+You need Node.js 22 or later and Google Chrome. Local runs use the Chrome that you have, so Playwright downloads no browsers.
+
+```bash
+npm ci
+npm test                # projects health, api, chromium, mobile
+npm run test:api        # API tests only
+npm run test:smoke      # tests tagged @smoke
+npm run check           # type check and lint
+npm run report          # open the last HTML report
+```
+
+To test another copy of the shop, for example one that you run yourself, set `BASE_URL` and `API_URL`.
+
+Run in Docker with Chromium, Firefox and WebKit, the same way CI does:
+
+```bash
+docker compose run --rm tests
+docker compose run --rm tests --project=api
+```
+
+## Project structure
+
+```text
+.
+├── .claude/skills/case-to-spec/   AI skill: test case -> spec
+├── .github/workflows/             GitHub Actions pipeline
+├── .gitlab-ci.yml                 GitLab CI pipeline
+├── Dockerfile, docker-compose.yml test runner image
+├── playwright.config.ts           projects, reporters, traces
+├── docs/ai-workflow.md            how the AI workflow works
+├── test-cases/                    plain test cases (input for the skill)
+├── src/
+│   ├── api/                       API client and Zod schemas
+│   ├── components/                header, filters, cart line
+│   ├── config/                    shop URLs (BASE_URL, API_URL)
+│   ├── fixtures/                  fixtures and custom matchers
+│   ├── pages/                     home (product list), product, cart
+│   └── utils/                     money and text helpers
+└── tests/
+    ├── health.setup.ts            runs before all other projects
+    ├── api/                       products, catalog, carts
+    └── ui/                        search, sorting, filters, product details, cart
+```
+
+## Design decisions
+
+- **Guest flows only.** The tests do not log in, sign up or send forms with personal data.
+  They cover what a guest can do: search, sort, filter, product pages and the cart.
+- **Test data comes from the API.** Toolshop is a shared public demo: other people change its data,
+  and the shop re-seeds its database with new ids (I saw it happen while I wrote these tests).
+  Tests read products and categories from the API, or make carts through the API, and never hard-code ids or prices.
+- **Schemas accept extra fields.** A new field in a response is a compatible change.
+  A missing field or a wrong type breaks the contract and fails the test.
+- **Local Chrome, all engines in CI.** Locally the suite runs on the installed Google Chrome, with desktop and mobile layouts.
+  The Docker image adds Firefox and WebKit.
+
+## Found while writing the tests
+
+- `/products/search` returns `category` without `slug`, while `/products` and `/products/{id}` include it.
+  The schema shows the difference (`SearchProductSchema`).
+- The remove button in the cart has no text, no accessible name and no `data-test`. That is also a problem for screen-reader users.
+- The product list sends its filters with the HTTP `QUERY` method and a JSON body, not as URL parameters.

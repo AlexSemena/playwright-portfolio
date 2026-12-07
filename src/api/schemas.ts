@@ -1,0 +1,119 @@
+import { z } from 'zod';
+
+/*
+ * Response contracts of the Toolshop API, written with Zod.
+ * One schema gives two things: a runtime check in the tests and a TypeScript type (z.infer).
+ *
+ * The object schemas accept extra fields on purpose. A new field in a response is a
+ * compatible change; a missing field or a wrong type is a broken contract and fails the test.
+ */
+
+const Id = z.ulid();
+
+export const Co2RatingSchema = z.enum(['A', 'B', 'C', 'D', 'E']);
+
+export const BrandSchema = z.object({
+  id: Id,
+  name: z.string().min(1),
+  slug: z.string().min(1),
+});
+
+export const BrandListSchema = z.array(BrandSchema);
+
+export const ImageSchema = z.object({
+  id: Id,
+  by_name: z.string(),
+  by_url: z.url(),
+  source_name: z.string(),
+  source_url: z.url(),
+  file_name: z.string().min(1),
+  title: z.string(),
+});
+
+const CategoryRefSchema = z.object({ id: Id, name: z.string().min(1) });
+
+export const ProductSchema = z.object({
+  id: Id,
+  name: z.string().min(1),
+  description: z.string(),
+  price: z.number().positive(),
+  is_location_offer: z.boolean(),
+  is_rental: z.boolean(),
+  in_stock: z.boolean(),
+  is_eco_friendly: z.boolean(),
+  co2_rating: Co2RatingSchema,
+  product_image: ImageSchema,
+  category: CategoryRefSchema.extend({ slug: z.string().min(1) }),
+  brand: BrandSchema.pick({ id: true, name: true }),
+});
+
+/**
+ * Found while writing the tests: /products/search returns the same product,
+ * but its category has no slug (/products and /products/{id} include it).
+ */
+export const SearchProductSchema = ProductSchema.extend({ category: CategoryRefSchema });
+
+/** List endpoints wrap items in the same pagination envelope. */
+export const paginated = <Item extends z.ZodType>(item: Item) =>
+  z.object({
+    current_page: z.number().int().positive(),
+    data: z.array(item),
+    from: z.number().int().positive().nullable(),
+    to: z.number().int().positive().nullable(),
+    last_page: z.number().int().nonnegative(),
+    per_page: z.number().int().positive(),
+    total: z.number().int().nonnegative(),
+  });
+
+export const ProductPageSchema = paginated(ProductSchema);
+
+export const SearchPageSchema = paginated(SearchProductSchema);
+
+/** The category tree nests itself, so the schema refers to itself through a getter. */
+export const CategoryNodeSchema = z.object({
+  id: Id,
+  name: z.string().min(1),
+  slug: z.string().min(1),
+  parent_id: Id.nullable(),
+  get sub_categories() {
+    return z.array(CategoryNodeSchema);
+  },
+});
+
+export const CategoryTreeSchema = z.array(CategoryNodeSchema);
+
+export const CartCreatedSchema = z.object({ id: Id });
+
+export const CartItemAddedSchema = z.object({ result: z.literal('item added or updated') });
+
+export const CartSchema = z.object({
+  id: Id,
+  additional_discount_percentage: z.number().nullable(),
+  lat: z.number().nullable(),
+  lng: z.number().nullable(),
+  cart_items: z.array(
+    z.object({
+      id: Id,
+      quantity: z.number().int().positive(),
+      discount_percentage: z.number().nullable(),
+      cart_id: Id,
+      product_id: Id,
+      // Cart items embed a short product: no brand, category or image.
+      product: ProductSchema.omit({ brand: true, category: true, product_image: true }),
+    }),
+  ),
+});
+
+export const MessageSchema = z.object({ message: z.string().min(1) });
+
+/** Validation errors: one message plus a list of problems for each field. */
+export const ValidationErrorSchema = z.object({
+  message: z.string().min(1),
+  errors: z.record(z.string(), z.array(z.string()).nonempty()),
+});
+
+export type Brand = z.infer<typeof BrandSchema>;
+export type Product = z.infer<typeof ProductSchema>;
+export type SearchProduct = z.infer<typeof SearchProductSchema>;
+export type CategoryNode = z.infer<typeof CategoryNodeSchema>;
+export type Cart = z.infer<typeof CartSchema>;

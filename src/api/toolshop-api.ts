@@ -1,0 +1,167 @@
+import { test, type APIRequestContext, type APIResponse } from '@playwright/test';
+import {
+  CartCreatedSchema,
+  CategoryTreeSchema,
+  ProductPageSchema,
+  SearchPageSchema,
+  type CategoryNode,
+  type Product,
+  type SearchProduct,
+} from './schemas';
+
+export type SortOrder =
+  | 'name,asc'
+  | 'name,desc'
+  | 'price,asc'
+  | 'price,desc'
+  | 'co2_rating,asc'
+  | 'co2_rating,desc';
+
+export type ProductQuery = {
+  page?: number;
+  sort?: SortOrder;
+  by_category?: string;
+  by_brand?: string;
+  /** Price range, for example "price,1,100". */
+  between?: string;
+  is_rental?: boolean;
+};
+
+export type CartItem = { product_id: string; quantity: number };
+
+export type ApiCall = { method: string; url: string; status: number; ms: number; body?: unknown };
+
+type Params = Record<string, string | number | boolean>;
+type SendOptions = { params?: Params; data?: unknown };
+
+/**
+ * Thin client for the Toolshop REST API.
+ * Endpoint methods return the raw APIResponse, so tests can check status codes and headers.
+ * The typed helpers at the end parse responses for test setup and fail early if setup breaks.
+ */
+export class ToolshopApi {
+  /** Every call this client made. The `api` fixture attaches the list to the report when a test fails. */
+  readonly calls: ApiCall[] = [];
+
+  constructor(private readonly request: APIRequestContext) {}
+
+  getProducts(query: ProductQuery = {}) {
+    return this.send('GET', '/products', { params: compact(query) });
+  }
+
+  /** Same filters as getProducts, but in a JSON body with the HTTP QUERY method. The shop UI uses this call. */
+  queryProducts(query: ProductQuery = {}) {
+    return this.send('QUERY', '/products', { data: compact(query) });
+  }
+
+  getProduct(id: string) {
+    return this.send('GET', `/products/${id}`);
+  }
+
+  searchProducts(q: string) {
+    return this.send('GET', '/products/search', { params: { q } });
+  }
+
+  getCategoryTree() {
+    return this.send('GET', '/categories/tree');
+  }
+
+  getBrands() {
+    return this.send('GET', '/brands');
+  }
+
+  createCart() {
+    return this.send('POST', '/carts');
+  }
+
+  /** The item is `unknown` on purpose: negative tests send invalid items. */
+  addToCart(cartId: string, item: unknown) {
+    return this.send('POST', `/carts/${cartId}`, { data: item });
+  }
+
+  updateQuantity(cartId: string, item: CartItem) {
+    return this.send('PUT', `/carts/${cartId}/product/quantity`, { data: item });
+  }
+
+  getCart(cartId: string) {
+    return this.send('GET', `/carts/${cartId}`);
+  }
+
+  removeFromCart(cartId: string, productId: string) {
+    return this.send('DELETE', `/carts/${cartId}/product/${productId}`);
+  }
+
+  deleteCart(cartId: string) {
+    return this.send('DELETE', `/carts/${cartId}`);
+  }
+
+  // ---- Typed helpers for test setup ----
+
+  async products(query: ProductQuery = {}): Promise<Product[]> {
+    return ProductPageSchema.parse(await this.json(await this.getProducts(query))).data;
+  }
+
+  async searchResults(q: string): Promise<SearchProduct[]> {
+    return SearchPageSchema.parse(await this.json(await this.searchProducts(q))).data;
+  }
+
+  /** Products that a guest can put in the cart: in stock, not rentals. */
+  async buyableProducts(count: number): Promise<Product[]> {
+    const buyable = (await this.products()).filter((p) => p.in_stock && !p.is_rental);
+    if (buyable.length < count) {
+      throw new Error(`Need ${count} buyable products on page 1, found ${buyable.length}`);
+    }
+    return buyable.slice(0, count);
+  }
+
+  async category(slug: string): Promise<CategoryNode> {
+    const tree = CategoryTreeSchema.parse(await this.json(await this.getCategoryTree()));
+    const found = flatten(tree).find((category) => category.slug === slug);
+    if (!found) throw new Error(`Category "${slug}" is not in the category tree`);
+    return found;
+  }
+
+  /** Creates a guest cart with the given items and returns its id. */
+  async createCartWith(items: CartItem[]): Promise<string> {
+    return test.step(
+      `Create a guest cart with ${items.length} item(s) via the API`,
+      async () => {
+        const { id } = CartCreatedSchema.parse(await this.json(await this.createCart(), 201));
+        for (const item of items) await this.json(await this.addToCart(id, item));
+        return id;
+      },
+      { box: true },
+    );
+  }
+
+  /** Returns the JSON body, or throws with the URL, status and body when the status is not the expected one. */
+  private async json(response: APIResponse, expectedStatus = 200): Promise<unknown> {
+    if (response.status() !== expectedStatus) {
+      const body = await response.text();
+      throw new Error(`${response.url()} returned ${response.status()}, expected ${expectedStatus}. Body: ${body}`);
+    }
+    return response.json();
+  }
+
+  private async send(method: string, url: string, options: SendOptions = {}): Promise<APIResponse> {
+    const started = performance.now();
+    const response = await this.request.fetch(url, { method, ...options });
+    this.calls.push({
+      method,
+      url: response.url(),
+      status: response.status(),
+      ms: Math.round(performance.now() - started),
+      ...(options.data === undefined ? {} : { body: options.data }),
+    });
+    return response;
+  }
+}
+
+function compact(query: ProductQuery): Params {
+  const entries = Object.entries(query) as [string, string | number | boolean | undefined][];
+  return Object.fromEntries(entries.filter((entry): entry is [string, string | number | boolean] => entry[1] !== undefined));
+}
+
+function flatten(nodes: CategoryNode[]): CategoryNode[] {
+  return nodes.flatMap((node) => [node, ...flatten(node.sub_categories)]);
+}
