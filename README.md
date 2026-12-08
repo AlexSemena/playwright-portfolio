@@ -124,3 +124,6 @@ docker compose run --rm tests --project=api
   The schema shows the difference (`SearchProductSchema`).
 - The remove button in the cart has no text, no accessible name and no `data-test`. That is also a problem for screen-reader users.
 - The product list sends its filters with the HTTP `QUERY` method and a JSON body, not as URL parameters.
+- Products that other users create through the API can have `description` and `co2_rating` set to `null`,
+  but the OpenAPI spec (v5.0.0) types both fields as strings. The GitLab pipeline caught this when such products appeared.
+  The schema accepts `null` for these 2 fields, so shared demo data does not break the suite.

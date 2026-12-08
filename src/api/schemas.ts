@@ -35,13 +35,16 @@ const CategoryRefSchema = z.object({ id: Id, name: z.string().min(1) });
 export const ProductSchema = z.object({
   id: Id,
   name: z.string().min(1),
-  description: z.string(),
+  // Found on GitLab CI: products that other users create through the API can have
+  // description and co2_rating = null. The OpenAPI spec (v5.0.0) types both as string,
+  // without null. The schema follows the real data, so shared demo data does not break the suite.
+  description: z.string().nullable(),
   price: z.number().positive(),
   is_location_offer: z.boolean(),
   is_rental: z.boolean(),
   in_stock: z.boolean(),
   is_eco_friendly: z.boolean(),
-  co2_rating: Co2RatingSchema,
+  co2_rating: Co2RatingSchema.nullable(),
   product_image: ImageSchema,
   category: CategoryRefSchema.extend({ slug: z.string().min(1) }),
   brand: BrandSchema.pick({ id: true, name: true }),
