@@ -1,6 +1,7 @@
 # Playwright + TypeScript test automation
 
 [![Playwright tests](https://github.com/AlexSemena/playwright-portfolio/actions/workflows/playwright.yml/badge.svg)](https://github.com/AlexSemena/playwright-portfolio/actions/workflows/playwright.yml)
+[![GitLab pipeline](https://gitlab.com/AlexSemena/playwright-portfolio/badges/main/pipeline.svg)](https://gitlab.com/AlexSemena/playwright-portfolio/-/pipelines)
 
 UI and API tests for [Toolshop](https://practicesoftwaretesting.com), a public demo shop made for test-automation practice.
 I built this repo to show how I set up a Playwright Test project from zero: page objects, custom fixtures,
@@ -48,6 +49,7 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
 - [GitHub Actions](.github/workflows/playwright.yml): type check and lint, then the tests in the Docker image in 2 shards,
   then one merged HTML report and one JUnit file as artifacts.
 - [GitLab CI](.gitlab-ci.yml): the same suite in the Playwright image, 2 parallel shards, JUnit results in the pipeline "Tests" tab.
+  It runs on the [GitLab mirror of this repo](https://gitlab.com/AlexSemena/playwright-portfolio) ([pipelines](https://gitlab.com/AlexSemena/playwright-portfolio/-/pipelines)).
 
 **AI workflow** ([docs/ai-workflow.md](docs/ai-workflow.md))
 
