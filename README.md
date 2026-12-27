@@ -35,6 +35,7 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
   a generic pagination envelope, a recursive category tree, and `extend` / `omit` / `pick` for related shapes.
 - Negative cases: 404 for unknown ids, and 422 validation errors as a data-driven table.
 - A full guest-cart lifecycle: create, add, update, remove, delete.
+- Login: sign in, read the profile, sign out, and check that the old token no longer works. Rejected logins return 401.
 - The shop UI sends its filters with the new HTTP `QUERY` method. One test checks that `GET` and `QUERY` return the same products.
 
 **UI tests checked against the API** ([tests/ui](tests/ui))
@@ -42,6 +43,8 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
 - UI tests take the expected data from the API, not from hard-coded values.
   Example: the sort test compares the order on the page with the API order for the same filters.
 - One sort test does not use the API at all, so it also catches a bug that the UI and the API share.
+- Login ([test-cases/login.md](test-cases/login.md)): sign in, sign out, an unknown account, the empty form,
+  and a guest who tries to open the account page.
 
 **Docker and CI**
 
@@ -75,6 +78,10 @@ npm run check           # type check and lint
 npm run report          # open the last HTML report
 ```
 
+The tests that sign in need a customer account. Copy `.env.example` to `.env` and fill in the shop's published demo customer.
+In GitLab CI, set `CUSTOMER_EMAIL` and `CUSTOMER_PASSWORD` as CI/CD variables. The GitHub workflow does not pass them on yet.
+Without them those tests are skipped, and all other tests still run.
+
 To test another copy of the shop, for example one that you run yourself, set `BASE_URL` and `API_URL`.
 
 Run in Docker with Chromium, Firefox and WebKit, the same way CI does:
@@ -100,18 +107,21 @@ docker compose run --rm tests --project=api
 │   ├── components/                header, filters, cart line
 │   ├── config/                    shop URLs (BASE_URL, API_URL)
 │   ├── fixtures/                  fixtures and custom matchers
-│   ├── pages/                     home (product list), product, cart
+│   ├── pages/                     home (product list), product, cart, login, account
 │   └── utils/                     money and text helpers
 └── tests/
     ├── health.setup.ts            runs before all other projects
-    ├── api/                       products, catalog, carts
-    └── ui/                        search, sorting, filters, product details, cart
+    ├── api/                       products, catalog, carts, login
+    └── ui/                        search, sorting, filters, product details, cart, login
 ```
 
 ## Design decisions
 
-- **Guest flows only.** The tests do not log in, sign up or send forms with personal data.
-  They cover what a guest can do: search, sort, filter, product pages and the cart.
+- **Guest flows first, plus login.** Most tests cover what a guest can do: search, sort, filter, product pages and the cart.
+  The login tests use one demo customer and only read its data. The suite does not sign up or send forms with personal data.
+- **No wrong passwords for a real account.** The shop locks a customer after a few failed logins, and other people share the demo accounts.
+  The negative login tests use a random email that no account has.
+- **Credentials stay out of the code and the API log.** They come from the environment, and the API calls attached to a failed test hide the login body.
 - **Test data comes from the API.** Toolshop is a shared public demo: other people change its data,
   and the shop re-seeds its database with new ids (I saw it happen while I wrote these tests).
   Tests read products and categories from the API, or make carts through the API, and never hard-code ids or prices.

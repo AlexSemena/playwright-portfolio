@@ -31,7 +31,7 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
 8. Make every UI test pass on the `chromium` and the `mobile` project. Components handle the phone layout (collapsed menu, Filters button). Tests do not branch on the screen size.
 9. Test one behavior in one test, and say that behavior in the title. Use the `@smoke` tag for the critical path only.
 10. When a test comes from a test case, keep the case id in the title and in an annotation.
-11. Use guest flows only: no login, no sign-up, no contact form.
+11. Sign in only with the `customer` fixture, and never change that account: other people use it too. Never send a wrong password for a real account, because that locks it. No sign-up, no contact form.
 
 ## Definition of done
 

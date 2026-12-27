@@ -1,0 +1,53 @@
+import { randomUUID } from 'node:crypto';
+import { CustomerSchema, TokenSchema } from '../../src/api/schemas';
+import { expect, test } from '../../src/fixtures';
+
+const unknownEmail = () => `nobody-${randomUUID()}@example.com`;
+
+const rejectedLogins = [
+  // An unknown email, not a wrong password for a real account: that would lock a shared demo account.
+  { name: 'unknown account', body: () => ({ email: unknownEmail(), password: randomUUID() }), error: 'Unauthorized' },
+  { name: 'no password', body: () => ({ email: unknownEmail() }), error: 'Invalid login request' },
+  { name: 'empty body', body: () => ({}), error: 'Invalid login request' },
+];
+
+test.describe('Login API', { tag: '@api' }, () => {
+  test('a customer signs in, reads their profile and signs out', { tag: '@smoke' }, async ({ api, customer }) => {
+    const token = await test.step('sign in', async () => {
+      const response = await api.login(customer);
+      await expect(response).toHaveStatus(200);
+      const body: unknown = await response.json();
+      expect(body).toMatchSchema(TokenSchema);
+      return TokenSchema.parse(body).access_token;
+    });
+
+    await test.step('the token opens the profile of this customer', async () => {
+      const response = await api.getCurrentUser(token);
+      await expect(response).toHaveStatus(200);
+      const body: unknown = await response.json();
+      expect(body).toMatchSchema(CustomerSchema);
+      expect(CustomerSchema.parse(body).email).toBe(customer.email);
+    });
+
+    await test.step('after the sign-out the token no longer works', async () => {
+      await expect(await api.logout(token)).toHaveStatus(200);
+      await expect(await api.getCurrentUser(token)).toHaveStatus(401);
+    });
+  });
+
+  for (const { name, body, error } of rejectedLogins) {
+    test(`rejects a login: ${name}`, async ({ api }) => {
+      const response = await api.login(body());
+
+      await expect(response).toHaveStatus(401);
+      expect(await response.json()).toEqual({ error });
+    });
+  }
+
+  test('the profile needs a token', async ({ api }) => {
+    const response = await api.getCurrentUser();
+
+    await expect(response).toHaveStatus(401);
+    expect(await response.json()).toEqual({ message: 'Unauthorized' });
+  });
+});
