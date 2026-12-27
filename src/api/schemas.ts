@@ -114,6 +114,9 @@ export const TokenSchema = z.object({
   expires_in: z.number().int().positive(),
 });
 
+/** Answer to a rejected sign-in. Other endpoints put the text in `message` (MessageSchema). */
+export const LoginErrorSchema = z.object({ error: z.string().min(1) });
+
 export const CustomerSchema = z.object({
   id: Id,
   first_name: z.string().min(1),

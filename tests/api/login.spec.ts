@@ -1,14 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import { CustomerSchema, TokenSchema } from '../../src/api/schemas';
+import { CustomerSchema, LoginErrorSchema, MessageSchema, TokenSchema } from '../../src/api/schemas';
 import { expect, test } from '../../src/fixtures';
 
 const unknownEmail = () => `nobody-${randomUUID()}@example.com`;
 
 const rejectedLogins = [
   // An unknown email, not a wrong password for a real account: that would lock a shared demo account.
-  { name: 'unknown account', body: () => ({ email: unknownEmail(), password: randomUUID() }), error: 'Unauthorized' },
-  { name: 'no password', body: () => ({ email: unknownEmail() }), error: 'Invalid login request' },
-  { name: 'empty body', body: () => ({}), error: 'Invalid login request' },
+  { name: 'unknown account', credentials: () => ({ email: unknownEmail(), password: randomUUID() }), error: 'Unauthorized' },
+  { name: 'no password', credentials: () => ({ email: unknownEmail() }), error: 'Invalid login request' },
+  { name: 'empty body', credentials: () => ({}), error: 'Invalid login request' },
 ];
 
 test.describe('Login API', { tag: '@api' }, () => {
@@ -35,12 +35,14 @@ test.describe('Login API', { tag: '@api' }, () => {
     });
   });
 
-  for (const { name, body, error } of rejectedLogins) {
+  for (const { name, credentials, error } of rejectedLogins) {
     test(`rejects a login: ${name}`, async ({ api }) => {
-      const response = await api.login(body());
+      const response = await api.login(credentials());
 
       await expect(response).toHaveStatus(401);
-      expect(await response.json()).toEqual({ error });
+      const body: unknown = await response.json();
+      expect(body).toMatchSchema(LoginErrorSchema);
+      expect(body).toEqual({ error });
     });
   }
 
@@ -48,6 +50,8 @@ test.describe('Login API', { tag: '@api' }, () => {
     const response = await api.getCurrentUser();
 
     await expect(response).toHaveStatus(401);
-    expect(await response.json()).toEqual({ message: 'Unauthorized' });
+    const body: unknown = await response.json();
+    expect(body).toMatchSchema(MessageSchema);
+    expect(body).toEqual({ message: 'Unauthorized' });
   });
 });
