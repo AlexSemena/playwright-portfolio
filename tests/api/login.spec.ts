@@ -30,8 +30,15 @@ test.describe('Login API', { tag: '@api' }, () => {
     });
 
     await test.step('after the sign-out the token no longer works', async () => {
-      await expect(await api.logout(token)).toHaveStatus(200);
-      await expect(await api.getCurrentUser(token)).toHaveStatus(401);
+      const signOut = await api.logout(token);
+      await expect(signOut).toHaveStatus(200);
+      const signOutBody: unknown = await signOut.json();
+      expect(signOutBody).toMatchSchema(MessageSchema);
+
+      const profile = await api.getCurrentUser(token);
+      await expect(profile).toHaveStatus(401);
+      const profileBody: unknown = await profile.json();
+      expect(profileBody).toMatchSchema(MessageSchema);
     });
   });
 

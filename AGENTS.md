@@ -36,7 +36,8 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
 ## Definition of done
 
 - `npm run check` passes.
-- New and changed tests pass 20 times in a row, so a flaky test does not get in: `npx playwright test <spec> --repeat-each=20`.
+- New and changed tests pass 20 times in a row, so a flaky test does not get in: `npx playwright test <spec> --repeat-each=20 --workers=2`.
+  Two workers keep the load on the shared shop low.
   UI tests do this on `chromium` and `mobile`. A skipped test does not count as passed.
 - After the pull request is open, ask Codex for a review with the comment `@codex review`.
   Fix the problems it finds. If a comment is wrong, reply with the reason.
