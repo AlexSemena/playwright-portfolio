@@ -35,6 +35,7 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
   a generic pagination envelope, a recursive category tree, and `extend` / `omit` / `pick` for related shapes.
 - Negative cases: 404 for unknown ids, and 422 validation errors as a data-driven table.
 - A full guest-cart lifecycle: create, add, update, remove, delete.
+- Guest orders: the invoice and its total, and the validation errors of a wrong order.
 - The shop UI sends its filters with the new HTTP `QUERY` method. One test checks that `GET` and `QUERY` return the same products.
 
 **UI tests checked against the API** ([tests/ui](tests/ui))
@@ -42,6 +43,8 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
 - UI tests take the expected data from the API, not from hard-coded values.
   Example: the sort test compares the order on the page with the API order for the same filters.
 - One sort test does not use the API at all, so it also catches a bug that the UI and the API share.
+- Guest checkout from the cart to the order confirmation ([tests/ui/checkout.spec.ts](tests/ui/checkout.spec.ts)),
+  with the required fields and the address lookup. The cases are in [test-cases/checkout.md](test-cases/checkout.md).
 
 **Docker and CI**
 
@@ -100,18 +103,20 @@ docker compose run --rm tests --project=api
 │   ├── components/                header, filters, cart line
 │   ├── config/                    shop URLs (BASE_URL, API_URL)
 │   ├── fixtures/                  fixtures and custom matchers
-│   ├── pages/                     home (product list), product, cart
-│   └── utils/                     money and text helpers
+│   ├── pages/                     home (product list), product, cart, checkout
+│   └── utils/                     money and text helpers, made-up guest data
 └── tests/
     ├── health.setup.ts            runs before all other projects
-    ├── api/                       products, catalog, carts
-    └── ui/                        search, sorting, filters, product details, cart
+    ├── api/                       products, catalog, carts, guest orders
+    └── ui/                        search, sorting, filters, product details, cart, checkout
 ```
 
 ## Design decisions
 
-- **Guest flows only.** The tests do not log in, sign up or send forms with personal data.
-  They cover what a guest can do: search, sort, filter, product pages and the cart.
+- **Guest flows only.** The tests do not log in or sign up.
+  They cover what a guest can do: search, sort, filter, product pages, the cart and the checkout.
+  The checkout uses made-up data, an `example.com` email and "Cash on Delivery", so it needs no card details.
+  Each full run places one order through the API and one in each browser project; the other checkout tests stop before that.
 - **Test data comes from the API.** Toolshop is a shared public demo: other people change its data,
   and the shop re-seeds its database with new ids (I saw it happen while I wrote these tests).
   Tests read products and categories from the API, or make carts through the API, and never hard-code ids or prices.
@@ -129,3 +134,5 @@ docker compose run --rm tests --project=api
 - Products that other users create through the API can have `description` and `co2_rating` set to `null`,
   but the OpenAPI spec (v5.0.0) types both fields as strings. The GitLab pipeline caught this when such products appeared.
   The schema accepts `null` for these 2 fields, so shared demo data does not break the suite.
+- `POST /payment/check` answers "Payment was successful" even to an empty request or an unknown payment method.
+  So a UI test cannot use this message alone as proof of a payment: the checkout test also checks the invoice number.

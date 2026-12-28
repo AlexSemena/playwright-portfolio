@@ -2,6 +2,7 @@ import { test as base } from '@playwright/test';
 import { ToolshopApi, type CartItem } from '../api/toolshop-api';
 import { environment } from '../config/environments';
 import { CartPage } from '../pages/cart.page';
+import { CheckoutPage } from '../pages/checkout.page';
 import { HomePage } from '../pages/home.page';
 import { ProductPage } from '../pages/product.page';
 
@@ -18,6 +19,7 @@ type Fixtures = {
   homePage: HomePage;
   productPage: ProductPage;
   cartPage: CartPage;
+  checkoutPage: CheckoutPage;
   /** Id of an empty guest cart, made through the API with no browser. The fixture deletes it after the test. */
   emptyCart: string;
   /**
@@ -67,6 +69,10 @@ export const test = base.extend<ApiOptions & Fixtures>({
 
   cartPage: async ({ page }, use) => {
     await use(new CartPage(page));
+  },
+
+  checkoutPage: async ({ page }, use) => {
+    await use(new CheckoutPage(page));
   },
 
   emptyCart: async ({ api }, use) => {

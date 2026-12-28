@@ -107,6 +107,33 @@ export const CartSchema = z.object({
   ),
 });
 
+/** The shop looks up the rest of an address from the country, postal code and house number. */
+export const AddressSchema = z.object({
+  street: z.string().min(1),
+  house_number: z.string().min(1),
+  city: z.string().min(1),
+  state: z.string().min(1),
+  country: z.string().length(2),
+  postcode: z.string().min(1),
+});
+
+/** The answer to a new guest order. */
+export const GuestInvoiceSchema = z.object({
+  id: Id,
+  invoice_number: z.string().regex(/^INV-\d+$/),
+  invoice_date: z.iso.datetime(),
+  user_id: z.null(),
+  billing_street: z.string(),
+  billing_city: z.string(),
+  billing_state: z.string(),
+  billing_country: z.string(),
+  billing_postal_code: z.string(),
+  subtotal: z.number().positive(),
+  total: z.number().positive(),
+  additional_discount_amount: z.number().nonnegative(),
+  eco_discount_amount: z.number().nonnegative(),
+});
+
 export const MessageSchema = z.object({ message: z.string().min(1) });
 
 /** Validation errors: one message plus a list of problems for each field. */
@@ -120,3 +147,4 @@ export type Product = z.infer<typeof ProductSchema>;
 export type SearchProduct = z.infer<typeof SearchProductSchema>;
 export type CategoryNode = z.infer<typeof CategoryNodeSchema>;
 export type Cart = z.infer<typeof CartSchema>;
+export type Address = z.infer<typeof AddressSchema>;
