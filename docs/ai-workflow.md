@@ -2,6 +2,7 @@
 
 I use AI coding tools every day. This page shows one workflow from this repo:
 a plain test case goes in, and a reviewed Playwright spec comes out.
+The [README](../README.md#who-does-what) says who does what in the whole repo.
 
 ## The loop
 
@@ -14,7 +15,7 @@ a plain test case goes in, and a reviewed Playwright spec comes out.
    - Steps become page-object methods. The agent adds a method only when one is missing.
    - Expected results become assertions in the test.
 4. **The agent proves it.** It runs the new test on desktop and mobile 20 times, then the type check and lint.
-5. **I review the diff** like a pull request from a teammate (checklist below). Then I run the test and commit.
+5. **I review the result** like a pull request from a teammate (checklist below), before it is merged.
 
 The agent follows the same rules as people: [AGENTS.md](../AGENTS.md), ESLint and the TypeScript type check.
 Because the rules live in the repo, they also work for other tools that read AGENTS.md (Codex, Cursor, Copilot).

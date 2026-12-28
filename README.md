@@ -7,8 +7,20 @@
 **[Open the live test report](https://alexsemena.github.io/playwright-portfolio/)**: the last run on `main`, with steps and history.
 
 UI and API tests for [Toolshop](https://practicesoftwaretesting.com), a public demo shop made for test-automation practice.
-I built this repo to show how I set up a Playwright Test project from zero: page objects, custom fixtures,
+This repo shows how I set up a Playwright Test project from zero, with an AI agent that writes the code: page objects, custom fixtures,
 API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflow that turns plain test cases into specs.
+
+## Who does what
+
+Claude Code writes all the code in this repo. I make the decisions:
+
+- **I decide** on the structure, the infrastructure, and the tools and libraries, for example Allure for the public report.
+- **I decide** what to test and how much to cover.
+- **I write the instructions** that the agents follow. They are in [AGENTS.md](AGENTS.md).
+- **Codex reviews** every pull request, and Claude fixes the problems it finds.
+- **I review** every pull request and approve it before it is merged.
+
+The first version went straight to `main`. Since then, every change goes through a [pull request](https://github.com/AlexSemena/playwright-portfolio/pulls?q=is%3Apr+is%3Amerged).
 
 ## What is inside
 
@@ -141,7 +153,7 @@ docker compose run --rm tests --project=api
   The negative login tests use a random email that no account has.
 - **Credentials stay out of the code and the API log.** They come from the environment, and the API calls attached to a failed test hide the login body.
 - **Test data comes from the API.** Toolshop is a shared public demo: other people change its data,
-  and the shop re-seeds its database with new ids (I saw it happen while I wrote these tests).
+  and the shop re-seeds its database with new ids (it happened while these tests were written).
   Tests read products and categories from the API, or make carts through the API, and never hard-code ids or prices.
 - **Schemas accept extra fields.** A new field in a response is a compatible change.
   A missing field or a wrong type breaks the contract and fails the test.
