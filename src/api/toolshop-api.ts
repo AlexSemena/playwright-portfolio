@@ -2,9 +2,12 @@ import { test, type APIRequestContext, type APIResponse } from '@playwright/test
 import {
   CartCreatedSchema,
   CategoryTreeSchema,
+  CustomerSchema,
   ProductPageSchema,
   SearchPageSchema,
+  TokenSchema,
   type CategoryNode,
+  type Customer,
   type Product,
   type SearchProduct,
 } from './schemas';
@@ -29,10 +32,19 @@ export type ProductQuery = {
 
 export type CartItem = { product_id: string; quantity: number };
 
+export type Credentials = { email: string; password: string };
+
 export type ApiCall = { method: string; url: string; status: number; ms: number; body?: unknown };
 
 type Params = Record<string, string | number | boolean>;
-type SendOptions = { params?: Params; data?: unknown };
+type SendOptions = {
+  params?: Params;
+  data?: unknown;
+  /** Access token of a signed-in customer. */
+  token?: string;
+  /** Keeps the request body out of `calls`, because the report shows them. */
+  secret?: boolean;
+};
 
 /**
  * Thin client for the Toolshop REST API.
@@ -95,6 +107,19 @@ export class ToolshopApi {
     return this.send('DELETE', `/carts/${cartId}`);
   }
 
+  /** The body is `Partial` on purpose: negative tests leave fields out. */
+  login(credentials: Partial<Credentials>) {
+    return this.send('POST', '/users/login', { data: credentials, secret: true });
+  }
+
+  getCurrentUser(token?: string) {
+    return this.send('GET', '/users/me', { token });
+  }
+
+  logout(token: string) {
+    return this.send('GET', '/users/logout', { token });
+  }
+
   // ---- Typed helpers for test setup ----
 
   async products(query: ProductQuery = {}): Promise<Product[]> {
@@ -121,6 +146,15 @@ export class ToolshopApi {
     return found;
   }
 
+  /** Signs in through the API and returns the access token. */
+  async accessToken(credentials: Credentials): Promise<string> {
+    return TokenSchema.parse(await this.json(await this.login(credentials))).access_token;
+  }
+
+  async currentUser(token: string): Promise<Customer> {
+    return CustomerSchema.parse(await this.json(await this.getCurrentUser(token)));
+  }
+
   /** Creates a guest cart with the given items and returns its id. */
   async createCartWith(items: CartItem[]): Promise<string> {
     return test.step(
@@ -143,15 +177,19 @@ export class ToolshopApi {
     return response.json();
   }
 
-  private async send(method: string, url: string, options: SendOptions = {}): Promise<APIResponse> {
+  private async send(method: string, url: string, { token, secret, ...options }: SendOptions = {}): Promise<APIResponse> {
     const started = performance.now();
-    const response = await this.request.fetch(url, { method, ...options });
+    const response = await this.request.fetch(url, {
+      method,
+      ...options,
+      ...(token === undefined ? {} : { headers: { Authorization: `Bearer ${token}` } }),
+    });
     this.calls.push({
       method,
       url: response.url(),
       status: response.status(),
       ms: Math.round(performance.now() - started),
-      ...(options.data === undefined ? {} : { body: options.data }),
+      ...(options.data === undefined ? {} : { body: secret ? '<hidden>' : options.data }),
     });
     return response;
   }

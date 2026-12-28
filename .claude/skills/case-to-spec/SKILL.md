@@ -21,7 +21,7 @@ Output: a passing spec in `tests/ui/` or `tests/api/`, and a short report for th
    - Annotation: `{ type: 'test case', description: 'test-cases/<file>.md: <case id>' }` (use the `testCase()` helper if the spec has one).
    - Tag `@smoke` only when the case says "Priority: high (smoke)".
    - One test for each case. Keep the step order of the case.
-5. Run it: `npx playwright test <spec> --project=chromium --project=mobile --repeat-each=3`.
+5. Run it: `npx playwright test <spec> --project=chromium --project=mobile --repeat-each=20 --workers=2`.
    - If it fails because of your code, fix the code.
    - If the shop does not do what the case expects, stop. Report it as a possible bug. Do not change the expected result to make the test pass.
 6. Run `npm run check`.
