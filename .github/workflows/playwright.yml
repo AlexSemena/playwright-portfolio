@@ -86,7 +86,7 @@ jobs:
           path: all-blob-reports
           merge-multiple: true
 
-      - name: Merge into one HTML report and one JUnit file
+      - name: Merge into one HTML report, one JUnit file and the Allure results
         run: npx playwright merge-reports --config merge.config.ts ./all-blob-reports
 
       - name: Upload the HTML report
@@ -102,3 +102,47 @@ jobs:
           name: junit-report
           path: test-results/junit.xml
           retention-days: 14
+
+      # The Allure report is public, so the traces, the videos and the customer's login go out of it first.
+      - name: Clean the Allure results
+        env:
+          CUSTOMER_EMAIL: ${{ secrets.CUSTOMER_EMAIL }}
+          CUSTOMER_PASSWORD: ${{ secrets.CUSTOMER_PASSWORD }}
+        run: node scripts/clean-allure-results.mts
+
+      # The published report carries its own history file. The first run has none yet.
+      - name: Get the history of the published report
+        run: >
+          curl --fail --silent --show-error --location --retry 3 --output allure-history.jsonl
+          "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/history.jsonl"
+          || echo "No history yet"
+
+      - name: Build the Allure report
+        run: |
+          npx allure generate allure-results
+          cp allure-history.jsonl allure-report/history.jsonl
+
+      # Pull requests build the report too, as a check, but only main publishes it.
+      - name: Upload the Allure report
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: allure-report
+          retention-days: 14
+
+  publish:
+    name: Publish the Allure report
+    needs: report
+    # Also when tests failed: the public report shows the real state of main.
+    if: ${{ !cancelled() && needs.report.result == 'success' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v5

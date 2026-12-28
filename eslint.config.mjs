@@ -15,7 +15,7 @@ const playwrightCoreRules = {
 };
 
 export default defineConfig(
-  { ignores: ['node_modules/', 'playwright-report/', 'test-results/', 'blob-report/'] },
+  { ignores: ['node_modules/', 'playwright-report/', 'test-results/', 'blob-report/', 'allure-report/'] },
   eslint.configs.recommended,
   tseslint.configs.recommendedTypeChecked,
   {
