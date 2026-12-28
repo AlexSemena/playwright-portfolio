@@ -2,6 +2,9 @@
 
 [![Playwright tests](https://github.com/AlexSemena/playwright-portfolio/actions/workflows/playwright.yml/badge.svg)](https://github.com/AlexSemena/playwright-portfolio/actions/workflows/playwright.yml)
 [![GitLab pipeline](https://gitlab.com/AlexSemena/playwright-portfolio/badges/main/pipeline.svg)](https://gitlab.com/AlexSemena/playwright-portfolio/-/pipelines)
+[![Allure report](https://img.shields.io/badge/Allure-live_report-brightgreen)](https://alexsemena.github.io/playwright-portfolio/)
+
+**[Open the live test report](https://alexsemena.github.io/playwright-portfolio/)**: the last run on `main`, with steps and history.
 
 UI and API tests for [Toolshop](https://practicesoftwaretesting.com), a public demo shop made for test-automation practice.
 I built this repo to show how I set up a Playwright Test project from zero: page objects, custom fixtures,
@@ -54,6 +57,8 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
 - [Dockerfile](Dockerfile): the official Playwright image, pinned to the same version as `@playwright/test`. Arguments go to `playwright test`.
 - [GitHub Actions](.github/workflows/playwright.yml): type check and lint, then the tests in the Docker image in 2 shards,
   then one merged HTML report and one JUnit file as artifacts.
+- [Allure Report 3](allurerc.mjs) on [GitHub Pages](https://alexsemena.github.io/playwright-portfolio/): each run on `main` publishes it, also when tests fail.
+  The Playwright HTML report stays the tool for debugging, because it has the traces.
 - [GitLab CI](.gitlab-ci.yml): the same suite in the Playwright image, 2 parallel shards, JUnit results in the pipeline "Tests" tab.
   It runs on the [GitLab mirror of this repo](https://gitlab.com/AlexSemena/playwright-portfolio) ([pipelines](https://gitlab.com/AlexSemena/playwright-portfolio/-/pipelines)).
 
@@ -70,7 +75,7 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
 
 ## Run it
 
-You need Node.js 22 or later and Google Chrome. Local runs use the Chrome that you have, so Playwright downloads no browsers.
+You need Node.js 22.18 or later and Google Chrome. Local runs use the Chrome that you have, so Playwright downloads no browsers.
 
 ```bash
 npm ci
@@ -86,7 +91,8 @@ In CI, set `CUSTOMER_EMAIL` and `CUSTOMER_PASSWORD` as repository secrets (GitHu
 Without them those tests are skipped, and all other tests still run.
 On GitHub only the API sign-in test runs: Cloudflare shows GitHub's runners a bot check after a sign-in in the browser,
 so the workflow sets `SKIP_UI_SIGN_IN=1` and the UI sign-in tests run locally.
-Use only the demo customer in CI: the trace of a failed test contains the password, and CI uploads it with the report.
+Use only the demo customer in CI: the trace of a failed test contains the password, and CI uploads it with the Playwright report.
+The public Allure report has no traces, videos or page snapshots, and [a script](scripts/clean-allure-results.mts) removes the login from its text.
 
 To test another copy of the shop, for example one that you run yourself, set `BASE_URL` and `API_URL`.
 
@@ -106,6 +112,8 @@ docker compose run --rm tests --project=api
 ├── .gitlab-ci.yml                 GitLab CI pipeline
 ├── Dockerfile, docker-compose.yml test runner image
 ├── playwright.config.ts           projects, reporters, traces
+├── merge.config.ts, allurerc.mjs  merged reports and the public Allure report
+├── scripts/                       cleans the Allure results before CI publishes them
 ├── docs/ai-workflow.md            how the AI workflow works
 ├── test-cases/                    plain test cases (input for the skill)
 ├── src/

@@ -3,6 +3,9 @@ playwright-report/
 test-results/
 blob-report/
 all-blob-reports/
+allure-results/
+allure-report/
+allure-history.jsonl
 .playwright-mcp/
 .env
 .DS_Store

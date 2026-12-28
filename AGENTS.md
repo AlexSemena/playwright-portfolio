@@ -11,6 +11,7 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
   - `src/pages`, `src/components` - page objects and component objects
   - `src/utils` - small helpers (money, text)
 - `tests/api` holds API tests, `tests/ui` holds UI tests. `tests/health.setup.ts` is a health check that the other projects depend on.
+- `scripts/clean-allure-results.mts` cleans the public Allure report. If a test types or attaches a new secret, add it there.
 - `test-cases/` holds plain test cases. The `case-to-spec` skill turns them into specs.
 
 ## Commands
