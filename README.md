@@ -82,7 +82,8 @@ npm run report          # open the last HTML report
 ```
 
 The tests that sign in need a customer account. Copy `.env.example` to `.env` and fill in the shop's published demo customer.
-In GitLab CI, set `CUSTOMER_EMAIL` and `CUSTOMER_PASSWORD` as CI/CD variables. The GitHub workflow does not pass them on yet.
+In CI, set `CUSTOMER_EMAIL` and `CUSTOMER_PASSWORD` as repository secrets (GitHub) or CI/CD variables (GitLab).
+Use only the demo customer there: the trace of a failed test contains the password, and CI uploads it with the report.
 Without them those tests are skipped, and all other tests still run.
 
 To test another copy of the shop, for example one that you run yourself, set `BASE_URL` and `API_URL`.
