@@ -1,9 +1,11 @@
 import { test as base } from '@playwright/test';
-import { ToolshopApi, type CartItem } from '../api/toolshop-api';
-import { environment } from '../config/environments';
+import { ToolshopApi, type CartItem, type Credentials } from '../api/toolshop-api';
+import { customerCredentials, environment } from '../config/environments';
+import { AccountPage } from '../pages/account.page';
 import { CartPage } from '../pages/cart.page';
 import { CheckoutPage } from '../pages/checkout.page';
 import { HomePage } from '../pages/home.page';
+import { LoginPage } from '../pages/login.page';
 import { ProductPage } from '../pages/product.page';
 
 export { expect } from './matchers';
@@ -20,6 +22,10 @@ type Fixtures = {
   productPage: ProductPage;
   cartPage: CartPage;
   checkoutPage: CheckoutPage;
+  loginPage: LoginPage;
+  accountPage: AccountPage;
+  /** Credentials of a customer. A test that uses them is skipped when they are not set. */
+  customer: Credentials;
   /** Id of an empty guest cart, made through the API with no browser. The fixture deletes it after the test. */
   emptyCart: string;
   /**
@@ -73,6 +79,21 @@ export const test = base.extend<ApiOptions & Fixtures>({
 
   checkoutPage: async ({ page }, use) => {
     await use(new CheckoutPage(page));
+  },
+
+  loginPage: async ({ page }, use) => {
+    await use(new LoginPage(page));
+  },
+
+  accountPage: async ({ page }, use) => {
+    await use(new AccountPage(page));
+  },
+
+  // Playwright needs the empty pattern here: this fixture uses no other fixture.
+  // eslint-disable-next-line no-empty-pattern
+  customer: async ({}, use, testInfo) => {
+    testInfo.skip(!customerCredentials, 'Set CUSTOMER_EMAIL and CUSTOMER_PASSWORD to run the sign-in tests');
+    await use(customerCredentials as Credentials);
   },
 
   emptyCart: async ({ api }, use) => {

@@ -134,6 +134,23 @@ export const GuestInvoiceSchema = z.object({
   eco_discount_amount: z.number().nonnegative(),
 });
 
+/** Answer to a successful sign-in. */
+export const TokenSchema = z.object({
+  access_token: z.string().min(1),
+  token_type: z.string().min(1),
+  expires_in: z.number().int().positive(),
+});
+
+/** Answer to a rejected sign-in. Other endpoints put the text in `message` (MessageSchema). */
+export const LoginErrorSchema = z.object({ error: z.string().min(1) });
+
+export const CustomerSchema = z.object({
+  id: Id,
+  first_name: z.string().min(1),
+  last_name: z.string().min(1),
+  email: z.email(),
+});
+
 export const MessageSchema = z.object({ message: z.string().min(1) });
 
 /** Validation errors: one message plus a list of problems for each field. */
@@ -146,5 +163,6 @@ export type Brand = z.infer<typeof BrandSchema>;
 export type Product = z.infer<typeof ProductSchema>;
 export type SearchProduct = z.infer<typeof SearchProductSchema>;
 export type CategoryNode = z.infer<typeof CategoryNodeSchema>;
+export type Customer = z.infer<typeof CustomerSchema>;
 export type Cart = z.infer<typeof CartSchema>;
 export type Address = z.infer<typeof AddressSchema>;

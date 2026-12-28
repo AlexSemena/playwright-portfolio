@@ -31,9 +31,13 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
 8. Make every UI test pass on the `chromium` and the `mobile` project. Components handle the phone layout (collapsed menu, Filters button). Tests do not branch on the screen size.
 9. Test one behavior in one test, and say that behavior in the title. Use the `@smoke` tag for the critical path only.
 10. When a test comes from a test case, keep the case id in the title and in an annotation.
-11. Use guest flows only: no login, no sign-up, no contact form.
+11. Sign in only with the `customer` fixture, and never change that account: other people use it too. Never send a wrong password for a real account, because that locks it. No sign-up, no contact form.
 
 ## Definition of done
 
 - `npm run check` passes.
-- The changed spec passes on `chromium` and `mobile` three times in a row: `npx playwright test <spec> --repeat-each=3`.
+- New and changed tests pass 20 times in a row, so a flaky test does not get in: `npx playwright test <spec> --repeat-each=20 --workers=2`.
+  Two workers keep the load on the shared shop low.
+  UI tests do this on `chromium` and `mobile`. A skipped test does not count as passed.
+- After the pull request is open, ask Codex for a review with the comment `@codex review`.
+  Fix the problems it finds. If a comment is wrong, reply with the reason.

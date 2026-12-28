@@ -7,6 +7,9 @@ services:
     build: .
     ipc: host # Chromium needs more shared memory than the Docker default
     init: true
+    environment: # passed on from your shell or .env; without them the tests that sign in are skipped
+      - CUSTOMER_EMAIL
+      - CUSTOMER_PASSWORD
     volumes:
       - ./playwright-report:/app/playwright-report
       - ./test-results:/app/test-results

@@ -13,7 +13,7 @@ a plain test case goes in, and a reviewed Playwright spec comes out.
    - Preconditions become fixtures and API data (`api`, `guestCart`).
    - Steps become page-object methods. The agent adds a method only when one is missing.
    - Expected results become assertions in the test.
-4. **The agent proves it.** It runs the new test on desktop and mobile three times, then the type check and lint.
+4. **The agent proves it.** It runs the new test on desktop and mobile 20 times, then the type check and lint.
 5. **I review the diff** like a pull request from a teammate (checklist below). Then I run the test and commit.
 
 The agent follows the same rules as people: [AGENTS.md](../AGENTS.md), ESLint and the TypeScript type check.
@@ -25,7 +25,7 @@ Because the rules live in the repo, they also work for other tools that read AGE
 - Preconditions come from fixtures or the API, not from hard-coded ids or prices.
 - New locators follow the locator order in AGENTS.md: role, label, text, `data-test`, and CSS only with a reason.
 - The test has no sleeps, no `force: true` and no `if` on the screen size.
-- The test passes three times in a row on `chromium` and `mobile`.
+- The test passes 20 times in a row on `chromium` and `mobile`.
 
 ## Example in this repo
 
