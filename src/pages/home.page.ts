@@ -60,6 +60,21 @@ export class HomePage extends BasePage {
     );
   }
 
+  /** Goes to a page of the product list with the numbered buttons below it. */
+  async goToPage(pageNumber: number): Promise<void> {
+    await test.step(
+      `Go to page ${pageNumber} of the product list`,
+      async () => {
+        await this.page.getByRole('button', { name: `Page-${pageNumber}`, exact: true }).click();
+      },
+      { box: true },
+    );
+  }
+
+  async names(): Promise<string[]> {
+    return (await this.productNames.allInnerTexts()).map((name) => name.trim());
+  }
+
   async prices(): Promise<number[]> {
     return (await this.productPrices.allInnerTexts()).map(parsePrice);
   }

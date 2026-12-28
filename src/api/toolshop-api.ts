@@ -140,6 +140,13 @@ export class ToolshopApi {
     return ProductPageSchema.parse(await this.json(await this.getProducts(query))).data;
   }
 
+  /** The products of all pages for these filters. Tests use it as the full catalog, to notice products that a list leaves out. */
+  async allProducts(query: Omit<ProductQuery, 'page'> = {}): Promise<Product[]> {
+    const first = ProductPageSchema.parse(await this.json(await this.getProducts(query)));
+    const rest = Array.from({ length: first.last_page - 1 }, (_, index) => this.products({ ...query, page: index + 2 }));
+    return [first.data, ...(await Promise.all(rest))].flat();
+  }
+
   async searchResults(q: string): Promise<SearchProduct[]> {
     return SearchPageSchema.parse(await this.json(await this.searchProducts(q))).data;
   }

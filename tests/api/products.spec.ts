@@ -1,14 +1,20 @@
 import type { APIResponse } from '@playwright/test';
-import { MessageSchema, ProductPageSchema, ProductSchema, SearchPageSchema } from '../../src/api/schemas';
+import { MessageSchema, ProductPageSchema, ProductSchema, SearchPageSchema, type Product } from '../../src/api/schemas';
 import type { ProductQuery } from '../../src/api/toolshop-api';
 import { expect, test } from '../../src/fixtures';
+import { byAlphabet, wordStartingWith } from '../../src/utils/text';
 
 const UNKNOWN_ID = '01ZZZZZZZZZZZZZZZZZZZZZZZZ';
 
-const priceOrders = [
-  { sort: 'price,asc', compare: (a: number, b: number) => a - b },
-  { sort: 'price,desc', compare: (a: number, b: number) => b - a },
+const sortOrders = [
+  { sort: 'price,asc', field: 'price', compare: (a: Product, b: Product) => a.price - b.price },
+  { sort: 'price,desc', field: 'price', compare: (a: Product, b: Product) => b.price - a.price },
+  { sort: 'name,asc', field: 'name', compare: (a: Product, b: Product) => byAlphabet(a.name, b.name) },
+  { sort: 'name,desc', field: 'name', compare: (a: Product, b: Product) => byAlphabet(b.name, a.name) },
 ] as const;
+
+/** Ids in a fixed order, to compare two lists that hold the same products in a different order. */
+const sortedIds = (products: { id: string }[]) => products.map((product) => product.id).sort();
 
 async function productIds(response: APIResponse): Promise<string[]> {
   return ProductPageSchema.parse(await response.json()).data.map((product) => product.id);
@@ -33,11 +39,15 @@ test.describe('Products API', { tag: '@api' }, () => {
     expect([page.from, page.to]).toEqual([1, page.data.length]);
   });
 
-  test('pages do not repeat products', async ({ api }) => {
-    const [first, second] = await Promise.all([api.products({ page: 1 }), api.products({ page: 2 })]);
-    const firstPageIds = new Set(first.map((product) => product.id));
+  test('the pages together hold every product once', async ({ api }) => {
+    const { total, per_page } = ProductPageSchema.parse(await (await api.getProducts()).json());
+    // With one page only, this test would say nothing about the other pages.
+    expect(total, 'number of products').toBeGreaterThan(per_page);
 
-    expect(second.filter((product) => firstPageIds.has(product.id))).toEqual([]);
+    const ids = sortedIds(await api.allProducts());
+
+    expect(ids, 'products on all pages').toHaveLength(total);
+    expect(new Set(ids).size, 'products without repeats').toBe(total);
   });
 
   test('a page after the last one is empty', async ({ api }) => {
@@ -78,13 +88,26 @@ test.describe('Products API', { tag: '@api' }, () => {
     expect(products.filter((product) => product.category.id !== pliers.id)).toEqual([]);
   });
 
-  for (const { sort, compare } of priceOrders) {
-    test(`sort=${sort} orders products by price`, async ({ api }) => {
-      const prices = (await api.products({ sort })).map((product) => product.price);
+  test('the category filter leaves out no product of that category', async ({ api }) => {
+    const pliers = await api.category('pliers');
+    // The filter does not take part in the expected list: it comes from the full catalog.
+    const expected = (await api.allProducts()).filter((product) => product.category.id === pliers.id);
+    expect(expected.length, 'pliers in the catalog').toBeGreaterThan(0);
+
+    const filtered = await api.allProducts({ by_category: pliers.id });
+
+    expect(sortedIds(filtered)).toEqual(sortedIds(expected));
+  });
+
+  for (const { sort, field, compare } of sortOrders) {
+    test(`sort=${sort} orders products by ${field}`, async ({ api }) => {
+      const products = await api.products({ sort });
 
       // An empty list is always "in order", so first check that there is something to sort.
-      expect(prices.length, 'number of prices').toBeGreaterThan(1);
-      expect(prices).toEqual([...prices].sort(compare));
+      expect(products.length, 'number of products').toBeGreaterThan(1);
+      expect(products.map((product) => product[field])).toEqual(
+        [...products].sort(compare).map((product) => product[field]),
+      );
     });
   }
 
@@ -98,6 +121,17 @@ test.describe('Products API', { tag: '@api' }, () => {
     const names = SearchPageSchema.parse(body).data.map((product) => product.name);
     expect(names.length).toBeGreaterThan(0);
     expect(names.filter((name) => !/pliers/i.test(name))).toEqual([]);
+  });
+
+  test('search leaves out no product with the term in its name', async ({ api }) => {
+    const term = 'pliers';
+    // The search does not take part in the expected list: it comes from the full catalog.
+    const expected = (await api.allProducts()).filter((product) => wordStartingWith(term).test(product.name));
+    expect(expected.length, 'matching products in the catalog').toBeGreaterThan(0);
+
+    const found = await api.searchResults(term);
+
+    expect(sortedIds(found)).toEqual(sortedIds(expected));
   });
 
   test('GET and QUERY return the same products for the same filters', async ({ api }) => {
