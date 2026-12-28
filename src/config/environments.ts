@@ -20,3 +20,6 @@ export const customerCredentials =
   process.env.CUSTOMER_EMAIL && process.env.CUSTOMER_PASSWORD
     ? { email: process.env.CUSTOMER_EMAIL, password: process.env.CUSTOMER_PASSWORD }
     : undefined;
+
+/** Set SKIP_UI_SIGN_IN=1 where the shop's bot protection blocks a sign-in in the browser, as on GitHub's runners. */
+export const skipUiSignIn = process.env.SKIP_UI_SIGN_IN === '1';

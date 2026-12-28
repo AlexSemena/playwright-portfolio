@@ -1,6 +1,6 @@
 import { test as base } from '@playwright/test';
 import { ToolshopApi, type CartItem, type Credentials } from '../api/toolshop-api';
-import { customerCredentials, environment } from '../config/environments';
+import { customerCredentials, environment, skipUiSignIn } from '../config/environments';
 import { AccountPage } from '../pages/account.page';
 import { CartPage } from '../pages/cart.page';
 import { CheckoutPage } from '../pages/checkout.page';
@@ -93,6 +93,10 @@ export const test = base.extend<ApiOptions & Fixtures>({
   // eslint-disable-next-line no-empty-pattern
   customer: async ({}, use, testInfo) => {
     testInfo.skip(!customerCredentials, 'Set CUSTOMER_EMAIL and CUSTOMER_PASSWORD to run the sign-in tests');
+    testInfo.skip(
+      skipUiSignIn && testInfo.project.name !== 'api',
+      "The shop's bot protection blocks a sign-in in the browser here (SKIP_UI_SIGN_IN)",
+    );
     await use(customerCredentials as Credentials);
   },
 

@@ -48,9 +48,11 @@ jobs:
         env:
           CUSTOMER_EMAIL: ${{ secrets.CUSTOMER_EMAIL }}
           CUSTOMER_PASSWORD: ${{ secrets.CUSTOMER_PASSWORD }}
+          # Cloudflare shows GitHub's runners a bot check after a sign-in in the browser. The API sign-in still runs.
+          SKIP_UI_SIGN_IN: '1'
         run: >
           docker run --rm --ipc=host --init
-          --env CUSTOMER_EMAIL --env CUSTOMER_PASSWORD
+          --env CUSTOMER_EMAIL --env CUSTOMER_PASSWORD --env SKIP_UI_SIGN_IN
           --volume "${{ github.workspace }}/blob-report:/app/blob-report"
           playwright-portfolio
           --shard=${{ matrix.shard }}/2 --reporter=list,blob

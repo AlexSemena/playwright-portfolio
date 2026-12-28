@@ -83,8 +83,10 @@ npm run report          # open the last HTML report
 
 The tests that sign in need a customer account. Copy `.env.example` to `.env` and fill in the shop's published demo customer.
 In CI, set `CUSTOMER_EMAIL` and `CUSTOMER_PASSWORD` as repository secrets (GitHub) or CI/CD variables (GitLab).
-Use only the demo customer there: the trace of a failed test contains the password, and CI uploads it with the report.
 Without them those tests are skipped, and all other tests still run.
+On GitHub only the API sign-in test runs: Cloudflare shows GitHub's runners a bot check after a sign-in in the browser,
+so the workflow sets `SKIP_UI_SIGN_IN=1` and the UI sign-in tests run locally.
+Use only the demo customer in CI: the trace of a failed test contains the password, and CI uploads it with the report.
 
 To test another copy of the shop, for example one that you run yourself, set `BASE_URL` and `API_URL`.
 
