@@ -82,6 +82,8 @@ test.describe('Products API', { tag: '@api' }, () => {
     test(`sort=${sort} orders products by price`, async ({ api }) => {
       const prices = (await api.products({ sort })).map((product) => product.price);
 
+      // An empty list is always "in order", so first check that there is something to sort.
+      expect(prices.length, 'number of prices').toBeGreaterThan(1);
       expect(prices).toEqual([...prices].sort(compare));
     });
   }
