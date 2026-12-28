@@ -40,7 +40,9 @@ test.describe('Products API', { tag: '@api' }, () => {
   });
 
   test('the pages together hold every product once', async ({ api }) => {
-    const { total, per_page } = ProductPageSchema.parse(await (await api.getProducts()).json());
+    const response = await api.getProducts();
+    await expect(response).toHaveStatus(200);
+    const { total, per_page } = ProductPageSchema.parse(await response.json());
     // With one page only, this test would say nothing about the other pages.
     expect(total, 'number of products').toBeGreaterThan(per_page);
 
