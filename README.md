@@ -35,6 +35,7 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
   a generic pagination envelope, a recursive category tree, and `extend` / `omit` / `pick` for related shapes.
 - Negative cases: 404 for unknown ids, and 422 validation errors as a data-driven table.
 - A full guest-cart lifecycle: create, add, update, remove, delete.
+- Guest orders: the invoice and its total, and the validation errors of a wrong order.
 - Login: sign in, read the profile, sign out, and check that the old token no longer works. Rejected logins return 401.
 - The shop UI sends its filters with the new HTTP `QUERY` method. One test checks that `GET` and `QUERY` return the same products.
 
@@ -43,6 +44,8 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
 - UI tests take the expected data from the API, not from hard-coded values.
   Example: the sort test compares the order on the page with the API order for the same filters.
 - One sort test does not use the API at all, so it also catches a bug that the UI and the API share.
+- Guest checkout from the cart to the order confirmation ([tests/ui/checkout.spec.ts](tests/ui/checkout.spec.ts)),
+  with the required fields and the address lookup. The cases are in [test-cases/checkout.md](test-cases/checkout.md).
 - Login ([test-cases/login.md](test-cases/login.md)): sign in, sign out, an unknown account, the empty form,
   and a guest who tries to open the account page.
 
@@ -107,18 +110,20 @@ docker compose run --rm tests --project=api
 │   ├── components/                header, filters, cart line
 │   ├── config/                    shop URLs (BASE_URL, API_URL)
 │   ├── fixtures/                  fixtures and custom matchers
-│   ├── pages/                     home (product list), product, cart, login, account
-│   └── utils/                     money and text helpers
+│   ├── pages/                     home (product list), product, cart, checkout, login, account
+│   └── utils/                     money and text helpers, made-up guest data
 └── tests/
     ├── health.setup.ts            runs before all other projects
-    ├── api/                       products, catalog, carts, login
-    └── ui/                        search, sorting, filters, product details, cart, login
+    ├── api/                       products, catalog, carts, guest orders, login
+    └── ui/                        search, sorting, filters, product details, cart, checkout, login
 ```
 
 ## Design decisions
 
-- **Guest flows first, plus login.** Most tests cover what a guest can do: search, sort, filter, product pages and the cart.
-  The login tests use one demo customer and only read its data. The suite does not sign up or send forms with personal data.
+- **Guest flows first, plus login.** Most tests cover what a guest can do: search, sort, filter, product pages, the cart and the checkout.
+  The login tests use one demo customer and only read its data. The suite does not sign up or send real personal data.
+- **Checkout with made-up data.** It uses an `example.com` email and "Cash on Delivery", so it needs no card details.
+  Each full run places one order through the API and one in each browser project; the other checkout tests stop before that.
 - **No wrong passwords for a real account.** The shop locks a customer after a few failed logins, and other people share the demo accounts.
   The negative login tests use a random email that no account has.
 - **Credentials stay out of the code and the API log.** They come from the environment, and the API calls attached to a failed test hide the login body.
@@ -139,3 +144,5 @@ docker compose run --rm tests --project=api
 - Products that other users create through the API can have `description` and `co2_rating` set to `null`,
   but the OpenAPI spec (v5.0.0) types both fields as strings. The GitLab pipeline caught this when such products appeared.
   The schema accepts `null` for these 2 fields, so shared demo data does not break the suite.
+- `POST /payment/check` answers "Payment was successful" even to an empty request or an unknown payment method.
+  So a UI test cannot use this message alone as proof of a payment: the checkout test also checks the invoice number.

@@ -1,11 +1,13 @@
 import { test, type APIRequestContext, type APIResponse } from '@playwright/test';
 import {
+  AddressSchema,
   CartCreatedSchema,
   CategoryTreeSchema,
   CustomerSchema,
   ProductPageSchema,
   SearchPageSchema,
   TokenSchema,
+  type Address,
   type CategoryNode,
   type Customer,
   type Product,
@@ -29,6 +31,9 @@ export type ProductQuery = {
   between?: string;
   is_rental?: boolean;
 };
+
+/** What a customer types to look up an address. */
+export type AddressQuery = { country: string; postcode: string; house_number: string };
 
 export type CartItem = { product_id: string; quantity: number };
 
@@ -107,6 +112,15 @@ export class ToolshopApi {
     return this.send('DELETE', `/carts/${cartId}`);
   }
 
+  lookUpPostcode(query: AddressQuery) {
+    return this.send('GET', '/postcode-lookup', { params: query });
+  }
+
+  /** Places an order as a guest. The order is `unknown` on purpose: negative tests send invalid orders. */
+  createGuestInvoice(order: unknown) {
+    return this.send('POST', '/invoices/guest', { data: order });
+  }
+
   /** The body is `Partial` on purpose: negative tests leave fields out. */
   login(credentials: Partial<Credentials>) {
     return this.send('POST', '/users/login', { data: credentials, secret: true });
@@ -144,6 +158,10 @@ export class ToolshopApi {
     const found = flatten(tree).find((category) => category.slug === slug);
     if (!found) throw new Error(`Category "${slug}" is not in the category tree`);
     return found;
+  }
+
+  async address(query: AddressQuery): Promise<Address> {
+    return AddressSchema.parse(await this.json(await this.lookUpPostcode(query)));
   }
 
   /** Signs in through the API and returns the access token. */

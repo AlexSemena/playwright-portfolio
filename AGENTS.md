@@ -21,7 +21,7 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
 
 ## Rules for test code
 
-1. Import `test` and `expect` from `src/fixtures`, not from `@playwright/test`.
+1. In `tests/`, import `test` and `expect` from `src/fixtures`, not from `@playwright/test`. Page objects, components and the API client import `test` from `@playwright/test` for `test.step`: the fixtures import them, so importing the fixtures back would be circular.
 2. Keep locators and actions in page objects and components. Keep assertions in tests.
 3. Pick locators in this order: `getByRole`, `getByLabel`, `getByText`, then `getByTestId` (the shop uses `data-test`). Use CSS only when nothing else exists, and add a comment that says why.
 4. Do not use `waitForTimeout`, `networkidle` or `force: true`. Wait with web-first assertions (`await expect(locator).toHaveText(...)`) or `locator.waitFor()`.

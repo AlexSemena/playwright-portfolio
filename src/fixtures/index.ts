@@ -3,6 +3,7 @@ import { ToolshopApi, type CartItem, type Credentials } from '../api/toolshop-ap
 import { customerCredentials, environment } from '../config/environments';
 import { AccountPage } from '../pages/account.page';
 import { CartPage } from '../pages/cart.page';
+import { CheckoutPage } from '../pages/checkout.page';
 import { HomePage } from '../pages/home.page';
 import { LoginPage } from '../pages/login.page';
 import { ProductPage } from '../pages/product.page';
@@ -20,6 +21,7 @@ type Fixtures = {
   homePage: HomePage;
   productPage: ProductPage;
   cartPage: CartPage;
+  checkoutPage: CheckoutPage;
   loginPage: LoginPage;
   accountPage: AccountPage;
   /** Credentials of a customer. A test that uses them is skipped when they are not set. */
@@ -73,6 +75,10 @@ export const test = base.extend<ApiOptions & Fixtures>({
 
   cartPage: async ({ page }, use) => {
     await use(new CartPage(page));
+  },
+
+  checkoutPage: async ({ page }, use) => {
+    await use(new CheckoutPage(page));
   },
 
   loginPage: async ({ page }, use) => {
