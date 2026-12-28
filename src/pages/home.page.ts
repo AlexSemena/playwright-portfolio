@@ -11,6 +11,9 @@ import { BasePage } from './base.page';
  */
 export const PRODUCT_LIST_DEFAULTS = { between: 'price,1,100', is_rental: false } as const satisfies ProductQuery;
 
+/** The list shows this many products at a time. The rest are on the next pages. */
+export const PRODUCTS_PER_PAGE = 9;
+
 /** The product list: home page with search, sort and filters. */
 export class HomePage extends BasePage {
   readonly filters: FiltersComponent;
@@ -58,6 +61,21 @@ export class HomePage extends BasePage {
       },
       { box: true },
     );
+  }
+
+  /** Goes to a page of the product list with the numbered buttons below it. */
+  async goToPage(pageNumber: number): Promise<void> {
+    await test.step(
+      `Go to page ${pageNumber} of the product list`,
+      async () => {
+        await this.page.getByRole('button', { name: `Page-${pageNumber}`, exact: true }).click();
+      },
+      { box: true },
+    );
+  }
+
+  async names(): Promise<string[]> {
+    return (await this.productNames.allInnerTexts()).map((name) => name.trim());
   }
 
   async prices(): Promise<number[]> {

@@ -34,6 +34,7 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
 **API tests** ([tests/api](tests/api))
 
 - Status codes, headers, pagination, filters, sorting and search.
+  Search and filter results are compared with the full catalog, so a product that goes missing fails the test.
 - Zod schemas ([src/api/schemas.ts](src/api/schemas.ts)) give the runtime check and the TypeScript type from one source:
   a generic pagination envelope, a recursive category tree, and `extend` / `omit` / `pick` for related shapes.
 - Negative cases: 404 for unknown ids, and 422 validation errors as a data-driven table.
@@ -46,7 +47,8 @@ API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflo
 
 - UI tests take the expected data from the API, not from hard-coded values.
   Example: the sort test compares the order on the page with the API order for the same filters.
-- One sort test does not use the API at all, so it also catches a bug that the UI and the API share.
+- Three sort tests do not use the API at all, so they also catch a bug that the UI and the API share.
+  For the same reason, one search test and one filter test take the expected products from the full catalog, not from the search or the filter.
 - Guest checkout from the cart to the order confirmation ([tests/ui/checkout.spec.ts](tests/ui/checkout.spec.ts)),
   with the required fields and the address lookup. The cases are in [test-cases/checkout.md](test-cases/checkout.md).
 - Login ([test-cases/login.md](test-cases/login.md)): sign in, sign out, an unknown account, the empty form,
@@ -126,7 +128,7 @@ docker compose run --rm tests --project=api
 └── tests/
     ├── health.setup.ts            runs before all other projects
     ├── api/                       products, catalog, carts, guest orders, login
-    └── ui/                        search, sorting, filters, product details, cart, checkout, login
+    └── ui/                        search, sorting, filters, pagination, product details, cart, checkout, login
 ```
 
 ## Design decisions

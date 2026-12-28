@@ -75,8 +75,8 @@ export class ToolshopApi {
     return this.send('GET', `/products/${id}`);
   }
 
-  searchProducts(q: string) {
-    return this.send('GET', '/products/search', { params: { q } });
+  searchProducts(q: string, page = 1) {
+    return this.send('GET', '/products/search', { params: { q, page } });
   }
 
   getCategoryTree() {
@@ -140,8 +140,18 @@ export class ToolshopApi {
     return ProductPageSchema.parse(await this.json(await this.getProducts(query))).data;
   }
 
+  /** The products of all pages for these filters. Tests use it as the full catalog, to notice products that a list leaves out. */
+  async allProducts(query: Omit<ProductQuery, 'page'> = {}): Promise<Product[]> {
+    return everyPage(async (page) => ProductPageSchema.parse(await this.json(await this.getProducts({ ...query, page }))));
+  }
+
   async searchResults(q: string): Promise<SearchProduct[]> {
     return SearchPageSchema.parse(await this.json(await this.searchProducts(q))).data;
+  }
+
+  /** The search results of all pages. */
+  async allSearchResults(q: string): Promise<SearchProduct[]> {
+    return everyPage(async (page) => SearchPageSchema.parse(await this.json(await this.searchProducts(q, page))));
   }
 
   /** Products that a guest can put in the cart: in stock, not rentals. */
@@ -211,6 +221,13 @@ export class ToolshopApi {
     });
     return response;
   }
+}
+
+/** Reads page 1 to learn how many pages there are, then reads the other pages. */
+async function everyPage<Item>(read: (page: number) => Promise<{ data: Item[]; last_page: number }>): Promise<Item[]> {
+  const first = await read(1);
+  const rest = await Promise.all(Array.from({ length: first.last_page - 1 }, (_, index) => read(index + 2)));
+  return [first, ...rest].flatMap((page) => page.data);
 }
 
 function compact(query: ProductQuery): Params {
