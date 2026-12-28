@@ -10,8 +10,6 @@ const sortOptions: { label: SortLabel; sort: SortOrder }[] = [
   { label: 'Price (High - Low)', sort: 'price,desc' },
 ];
 
-const isAscending = (values: number[]) => values.every((value, i) => i === 0 || values[i - 1] <= value);
-
 test.describe('Sorting', { tag: '@ui' }, () => {
   for (const { label, sort } of sortOptions) {
     test(`"${label}" shows the products in the same order as the API`, async ({ homePage, api }) => {
@@ -29,6 +27,11 @@ test.describe('Sorting', { tag: '@ui' }, () => {
     await homePage.open();
     await homePage.filters.sortBy('Price (Low - High)');
 
-    await expect.poll(async () => isAscending(await homePage.prices()), { message: 'prices go up' }).toBe(true);
+    await expect(async () => {
+      const prices = await homePage.prices();
+      // An empty list is always "in order", so first check that there is something to sort.
+      expect(prices.length, 'number of prices on the page').toBeGreaterThan(1);
+      expect(prices, 'prices go up').toEqual([...prices].sort((a, b) => a - b));
+    }).toPass({ timeout: 10_000 });
   });
 });
