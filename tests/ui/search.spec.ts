@@ -1,4 +1,5 @@
 import { expect, test } from '../../src/fixtures';
+import { PRODUCTS_PER_PAGE } from '../../src/pages/home.page';
 import { wordStartingWith } from '../../src/utils/text';
 
 test.describe('Search', { tag: '@ui' }, () => {
@@ -20,15 +21,19 @@ test.describe('Search', { tag: '@ui' }, () => {
     // The expected names come from the full catalog, not from the search, so a search that loses products fails here.
     const expected = (await api.allProducts())
       .map((product) => product.name)
-      .filter((name) => wordStartingWith(term).test(name))
-      .sort();
+      .filter((name) => wordStartingWith(term).test(name));
     expect(expected.length, 'matching products in the catalog').toBeGreaterThan(1);
 
     await homePage.open();
     await homePage.search(term);
 
     await expect(homePage.searchResultCount).toHaveText(`${expected.length} products found for '${term}'`);
-    await expect.poll(async () => (await homePage.names()).sort(), 'names on the page').toEqual(expected);
+    // The page shows the first results only, so with many matches it must be full. The API test checks the other pages.
+    await expect(async () => {
+      const names = await homePage.names();
+      expect(names, 'names on the page').toHaveLength(Math.min(expected.length, PRODUCTS_PER_PAGE));
+      expect(names.filter((name) => !expected.includes(name)), 'names that do not belong here').toEqual([]);
+    }).toPass({ timeout: 10_000 });
   });
 
   test('shows a message when nothing matches', async ({ homePage }) => {

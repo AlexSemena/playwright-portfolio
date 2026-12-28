@@ -11,6 +11,9 @@ import { BasePage } from './base.page';
  */
 export const PRODUCT_LIST_DEFAULTS = { between: 'price,1,100', is_rental: false } as const satisfies ProductQuery;
 
+/** The list shows this many products at a time. The rest are on the next pages. */
+export const PRODUCTS_PER_PAGE = 9;
+
 /** The product list: home page with search, sort and filters. */
 export class HomePage extends BasePage {
   readonly filters: FiltersComponent;

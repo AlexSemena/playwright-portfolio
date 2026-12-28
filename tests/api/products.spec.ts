@@ -131,7 +131,7 @@ test.describe('Products API', { tag: '@api' }, () => {
     const expected = (await api.allProducts()).filter((product) => wordStartingWith(term).test(product.name));
     expect(expected.length, 'matching products in the catalog').toBeGreaterThan(0);
 
-    const found = await api.searchResults(term);
+    const found = await api.allSearchResults(term);
 
     expect(sortedIds(found)).toEqual(sortedIds(expected));
   });
