@@ -1,0 +1,53 @@
+# A private copy of Toolshop, with its own database and demo data. CI runs the tests against it.
+#
+#   npm run shop:up      builds and starts it: UI on http://localhost:4200, API on http://localhost:8091
+#   npm run test:shop    runs the tests against it
+#   npm run shop:down    stops and removes it
+#
+# The ports are open on this machine only: the shop's license does not allow a public copy.
+name: toolshop
+
+services:
+  db:
+    image: mariadb:10.6
+    environment:
+      MARIADB_DATABASE: toolshop
+      MARIADB_USER: toolshop
+      MARIADB_PASSWORD: toolshop
+      MARIADB_RANDOM_ROOT_PASSWORD: 'yes'
+    tmpfs: /var/lib/mysql # in memory: faster, and the data goes away with the container
+    healthcheck:
+      test: ['CMD', 'healthcheck.sh', '--connect', '--innodb_initialized']
+      interval: 1s
+      timeout: 5s
+      retries: 60
+
+  api:
+    build:
+      context: .
+      target: api
+    environment:
+      DB_HOST: db
+      DB_DATABASE: toolshop
+      DB_USERNAME: toolshop
+      DB_PASSWORD: toolshop
+      LOG_CHANNEL: stderr
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      target: web
+    ports:
+      - '127.0.0.1:4200:4200'
+      - '127.0.0.1:8091:8091'
+    depends_on:
+      - api
+    # Healthy when the API answers with data, so `docker compose up --wait` returns when the tests can start.
+    healthcheck:
+      test: ['CMD', 'curl', '--fail', '--silent', '--output', '/dev/null', 'http://localhost:8091/products']
+      interval: 2s
+      timeout: 5s
+      retries: 60
