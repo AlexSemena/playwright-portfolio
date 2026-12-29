@@ -50,7 +50,7 @@ I read, edit and approve the code in this repo, and I use separate AI agents to 
 
 - **I decide** on the structure, the infrastructure, and the tools and libraries, for example Allure for the public report.
 - **I decide** what to test and how much to cover.
-- **I write the instructions** that the agents follow. They are in [AGENTS.md](AGENTS.md) and [.claude](.claude).
+- **I write the instructions** that the agents follow. They are in [AGENTS.md](AGENTS.md).
 - **Claude Code writes code** for the tasks I give it. Its commits name it as co-author.
 - **The [Code reviewer](.claude/agents/code-reviewer.md) reviews** every pull request since [#16](https://github.com/AlexSemena/playwright-portfolio/pull/16).
   It is a separate agent from the one that writes the code. Its findings are fixed before the merge, and it [keeps its lessons](.claude/agent-memory/code-reviewer/MEMORY.md) for the next review.
