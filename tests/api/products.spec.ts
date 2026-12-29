@@ -116,6 +116,8 @@ test.describe('Products API', { tag: '@api' }, () => {
       expect(products.map((product) => product[field])).toEqual(
         [...products].sort(compare).map((product) => product[field]),
       );
+      // A list that lost products can still be in order, so compare it with the list without a sort.
+      expect(sortedIds(products), 'the same products as without a sort').toEqual(sortedIds(await api.allProducts()));
     });
   }
 
