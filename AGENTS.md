@@ -47,11 +47,11 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
 
 ## Review of a pull request
 
-1. Open the pull request.
+1. Open the pull request as a draft. Codex starts by itself when a pull request is opened or marked as ready, and it comes second.
 2. Run the `code-reviewer` agent with the pull request number, and nothing else: your own opinion would influence it.
    It posts its comments and a verdict. If your tool does not list that agent, start a new agent or session with `.claude/agents/code-reviewer.md` as its instructions.
 3. Fix every P1 and P2 comment, or reply with the reason when a comment is wrong. Reply to each one with the commit that fixes it, and push.
 4. Run the agent again, until its verdict is "approved". After 3 rounds without an approval, or when a comment "needs the owner", ask the owner.
-5. Only then ask Codex, with the comment `@codex review`.
-6. Fix what Codex finds, or reply with the reason. Then go back to step 2: the Code reviewer checks the fix and learns from what it missed.
+5. Only then mark the pull request as ready (`gh pr ready <number>`). That starts Codex. If Codex does not react in a few minutes, comment `@codex review`.
+6. Fix what Codex finds, or reply with the reason. Run the Code reviewer again, so that it checks the fix and learns from what it missed. After its approval, comment `@codex review`.
 7. When both have no open comments on the latest commit, the owner reads the pull request and decides about the merge. An approval of an agent never replaces that.

@@ -34,7 +34,7 @@ The agent that writes the code does not review it. Every pull request goes throu
 
 ```mermaid
 flowchart LR
-  PR[Pull request] --> CR{Code reviewer}
+  PR[Draft pull request] --> CR{Code reviewer}
   CR -- comments --> Fix[Fix and push]
   Fix --> CR
   CR -- approved --> Codex{Codex}
@@ -44,8 +44,8 @@ flowchart LR
 
 1. **The Code reviewer** ([code-reviewer.md](../.claude/agents/code-reviewer.md)) starts with an empty context: it sees the pull request, not the conversation that produced it.
    It checks that the tests can fail, that the text is true and that the rules are followed. Then it posts comments with a level (P1, P2, P3) and a verdict.
-   GitHub does not let an account approve its own pull request, so the verdict is in the text of the review and in a "Code reviewer" status on the commit.
-2. **Codex** gets the pull request only after that approval. It is a different model from a different company, so it has other blind spots.
+   GitHub does not let an account approve its own pull request, so the verdict is in the text of the review.
+2. **Codex** gets the pull request only after that approval, when the draft is marked as ready. It is a different model from a different company, so it has other blind spots.
 
 **The Code reviewer learns.** Its [memory](../.claude/agent-memory/code-reviewer/MEMORY.md) is a file in this repo. Before each review it reads the new comments, also those from Codex and from me.
 What it missed becomes a check for the next time, a wrong comment goes on the "not a problem" list, and places with many problems move up.
