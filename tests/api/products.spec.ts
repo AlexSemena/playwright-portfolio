@@ -102,11 +102,17 @@ test.describe('Products API', { tag: '@api' }, () => {
   });
 
   for (const { sort, field, compare } of sortOrders) {
-    test(`sort=${sort} orders products by ${field}`, async ({ api }) => {
-      const products = await api.products({ sort });
+    test(`sort=${sort} orders the products of all pages by ${field}`, async ({ api }) => {
+      const response = await api.getProducts({ sort });
+      await expect(response).toHaveStatus(200);
+      const body: unknown = await response.json();
+      expect(body).toMatchSchema(ProductPageSchema);
+      const { per_page } = ProductPageSchema.parse(body);
 
-      // An empty list is always "in order", so first check that there is something to sort.
-      expect(products.length, 'number of products').toBeGreaterThan(1);
+      const products = await api.allProducts({ sort });
+
+      // With one page only, this test would miss a shop that sorts each page on its own.
+      expect(products.length, 'number of products').toBeGreaterThan(per_page);
       expect(products.map((product) => product[field])).toEqual(
         [...products].sort(compare).map((product) => product[field]),
       );
