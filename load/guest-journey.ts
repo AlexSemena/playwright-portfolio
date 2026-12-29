@@ -15,8 +15,8 @@ const API = 'http://web:8091';
 
 const STEPS = ['product list', 'search', 'product page', 'new cart', 'add to cart', 'open cart', 'delete cart'] as const;
 
-// 95 of 100 requests of each step must be faster than this. That is about 4 times what the slowest step needs
-// when nothing is wrong: enough room for a slow machine, and a shop that gets 100 ms slower still fails.
+// 95 of 100 requests of each step must be faster than this. The slowest step needs less than 30 ms when nothing is wrong,
+// so there is room for a slow machine, and a step that gets 100 ms slower still fails.
 const LIMIT_MS = 100;
 
 const finishedJourneys = new Rate('finished_journeys');
@@ -44,7 +44,13 @@ export const options: Options = {
 interface Product {
   id: string;
   name: string;
+  price: number;
   in_stock: boolean;
+}
+
+interface CartItem {
+  product_id: string;
+  quantity: number;
 }
 
 export default function () {
@@ -59,15 +65,24 @@ export default function () {
   }
 }
 
+// The shop keeps every answer about products in a cache for 5 minutes. If all guests asked for the same product,
+// the test would measure the cache and miss a slow database query, so each guest picks a price, a product and a search.
+// The second run within 5 minutes still finds many searches and product pages in the cache. CI starts with an empty one.
 function guestJourney() {
-  const products = http.get(`${API}/products`, step('product list')).json('data') as unknown as Product[];
-  const product = products.find(({ in_stock }) => in_stock);
+  const minPrice = Number((Math.random() * 100).toFixed(2));
+  const list = http.get(`${API}/products?between=price,${minPrice},200&sort=price,asc`, step('product list'));
+  const products = list.json('data') as unknown as Product[];
+  check(products, { 'product list has only prices in the range': (all) => all.every(({ price }) => price >= minPrice) });
+  const inStock = products.filter(({ in_stock }) => in_stock);
+  const product = inStock[random(inStock.length)];
   if (!product) throw new Error('The product list has no product in stock');
   look();
 
-  const word = encodeURIComponent(product.name.split(' ')[0]);
-  const found = http.get(`${API}/products/search?q=${word}`, step('search')).json('data') as unknown as Product[];
-  check(found, { 'search finds the product': (list) => list.some(({ id }) => id === product.id) });
+  // The guest types the first word of the name, or only its first letters.
+  const word = product.name.split(/\W/)[0];
+  const search = http.get(`${API}/products/search?q=${word.slice(0, 4 + random(word.length))}`, step('search'));
+  const found = search.json('data') as unknown as Product[];
+  check(found, { 'search finds the product': (all) => all.some(({ id }) => id === product.id) });
   look();
 
   const page = http.get(`${API}/products/${product.id}`, step('product page'));
@@ -75,9 +90,12 @@ function guestJourney() {
   look();
 
   const cart = `${API}/carts/${http.post(`${API}/carts`, null, step('new cart')).json('id') as string}`;
-  http.post(cart, JSON.stringify({ product_id: product.id, quantity: 2 }), step('add to cart'));
-  const opened = http.get(cart, step('open cart'));
-  check(opened, { 'cart has 2 of the product': (response) => response.json('cart_items.0.quantity') === 2 });
+  http.post(cart, JSON.stringify({ product_id: product.id, quantity: 1 }), step('add to cart'));
+  const items = http.get(cart, step('open cart')).json('cart_items') as unknown as CartItem[];
+  check(items, {
+    'cart has the product once, and nothing else': (all) =>
+      all.length === 1 && all[0].product_id === product.id && all[0].quantity === 1,
+  });
   http.del(cart, null, step('delete cart'));
 }
 
@@ -89,4 +107,9 @@ function step(name: (typeof STEPS)[number]) {
 /** A guest looks at the page for 0.5 to 1.5 seconds before the next step. */
 function look() {
   sleep(0.5 + Math.random());
+}
+
+/** A whole number from 0 up to `count`, without `count` itself. */
+function random(count: number) {
+  return Math.floor(Math.random() * count);
 }
