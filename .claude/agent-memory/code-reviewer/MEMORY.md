@@ -13,6 +13,7 @@ Where the problems come from. Look here first.
 | Tests that stay green when the shop is wrong | 7 | 1, 5, 6 | Empty lists, an expected list from the same API, skipped tests |
 | API answers without a schema check | 2 | 1 | Error and sign-out answers, not only the good ones |
 | More than one page of results | 1 | 6 | Do both sides of a comparison read all pages? |
+| Instructions and docs for the agents | 6 | 16 | Run each command as written, search for each name, think of two open pull requests and of a fork |
 
 ## Lessons
 
@@ -24,6 +25,11 @@ Where the problems come from. Look here first.
 - **Every answer has a body.** Rule 7 also covers rejected logins, the sign-out and a revoked token. An exact `toEqual` does not replace the schema (1).
 - **Passwords in reports.** `fill(password)` puts the value in a step title, also when the test passes, and a trace keeps the login request (1, dry run).
 - **Read the reason of a rule.** A rule can be for specs only. Look at how the other files of the same kind do it before you report it (2).
+- **Commands in a text.** Read what each command sets. `shop:up` starts the private shop, but only `test:shop` points the tests at it (16).
+- **`API_URL` is for the tests only.** The browser calls the API address that is built into the shop's website. A fake API behind `API_URL` changes only the expected values of a UI test, so the test fails also when it would miss the real bug (16).
+- **Names in another file.** When a text points to a heading or a field of another file, search for it there (16).
+- **Settings outside the repo.** No file shows them. Look at what really happened on the pull request: the summary comment of Codex says what started its review (16).
+- **Files that every pull request changes.** Try the merge of two branches that both change the file (16).
 
 ## Not a problem
 
@@ -38,6 +44,7 @@ The agent proposes, the owner decides.
 | --- | --- | --- |
 | One helper that checks the status and the schema, and returns the typed body | Rule 7 was forgotten twice in one pull request. With the helper nobody has to remember it | open |
 | Check the sort order over all pages in the API tests | They read page 1 only, so a shop that sorts inside each page passes | open |
+| One command that prepares a review: it checks that the branch is from this repo, has the latest commit and contains `main`, and lists the comments that the memory does not know | The first review with these instructions found 6 problems in them. A script does these steps the same way each time, and the text gets shorter | open |
 
 ## Track record
 
