@@ -71,10 +71,13 @@ The first version went straight to `main`. Since then, every change goes through
 - [Dockerfile](Dockerfile): the official Playwright image, pinned to the same version as `@playwright/test`. Arguments go to `playwright test`.
 - [GitHub Actions](.github/workflows/playwright.yml): type check and lint, then the tests in the Docker image in 2 shards,
   then one merged HTML report and one JUnit file as artifacts.
+- **Its own copy of the shop** ([shop/](shop)): each shard builds Toolshop from one fixed commit and starts it with a new database
+  and demo data. So the sign-in tests run in all 4 browser projects, and an outage or a data change of the public shop does not break a pull request.
+- A [small check against the public shop](.github/workflows/public-shop.yml) runs the smoke tests after each merge to `main`.
 - [Allure Report 3](allurerc.mjs) on [GitHub Pages](https://alexsemena.github.io/playwright-portfolio/): each run on `main` publishes it, also when tests fail.
   The Playwright HTML report stays the tool for debugging, because it has the traces.
 - [GitLab CI](.gitlab-ci.yml): the same suite in the Playwright image, 2 parallel shards, JUnit results in the pipeline "Tests" tab.
-  It runs on the [GitLab mirror of this repo](https://gitlab.com/AlexSemena/playwright-portfolio) ([pipelines](https://gitlab.com/AlexSemena/playwright-portfolio/-/pipelines)).
+  It tests the public shop and runs on the [GitLab mirror of this repo](https://gitlab.com/AlexSemena/playwright-portfolio) ([pipelines](https://gitlab.com/AlexSemena/playwright-portfolio/-/pipelines)).
 
 **AI workflow** ([docs/ai-workflow.md](docs/ai-workflow.md))
 
@@ -103,14 +106,27 @@ npm run report          # open the last HTML report
 The tests that sign in need a customer account. Copy `.env.example` to `.env` and fill in the shop's published demo customer.
 In CI, set `CUSTOMER_EMAIL` and `CUSTOMER_PASSWORD` as repository secrets (GitHub) or CI/CD variables (GitLab).
 Without them those tests are skipped, and all other tests still run.
-On GitHub only the API sign-in test runs: Cloudflare shows GitHub's runners a bot check after a sign-in in the browser,
-so the workflow sets `SKIP_UI_SIGN_IN=1` and the UI sign-in tests run locally.
 Use only the demo customer in CI: the trace of a failed test contains the password, and CI uploads it with the Playwright report.
 The public Allure report has no traces, videos or page snapshots, and [a script](scripts/clean-allure-results.mts) removes the login from its text.
 
-To test another copy of the shop, for example one that you run yourself, set `BASE_URL` and `API_URL`.
+### Run your own copy of the shop
 
-Run in Docker with Chromium, Firefox and WebKit, the same way CI does:
+With Docker you can start the same copy of the shop that CI uses. The first start builds it, which takes a minute or two.
+
+```bash
+npm run shop:up         # UI on http://localhost:4200, API on http://localhost:8091
+npm run test:shop       # the tests against this copy
+npm run shop:down       # stop it and remove its data
+```
+
+The shop's code is not in this repo: the [Dockerfile](shop/Dockerfile) downloads it from
+[its own repo](https://github.com/testsmith-io/practice-software-testing).
+Its license allows a private, non-commercial copy only, so nothing here uploads the built shop.
+To test any other copy, set `BASE_URL` and `API_URL`.
+
+### Run in Docker
+
+The same image as in CI, with Chromium, Firefox and WebKit, against the public shop:
 
 ```bash
 docker compose run --rm tests
@@ -122,11 +138,12 @@ docker compose run --rm tests --project=api
 ```text
 .
 ├── .claude/skills/case-to-spec/   AI skill: test case -> spec
-├── .github/workflows/             GitHub Actions pipeline
+├── .github/workflows/             GitHub Actions: the main pipeline and the public shop check
 ├── .gitlab-ci.yml                 GitLab CI pipeline
 ├── Dockerfile, docker-compose.yml test runner image
 ├── playwright.config.ts           projects, reporters, traces
 ├── merge.config.ts, allurerc.mjs  merged reports and the public Allure report
+├── shop/                          our own copy of the shop for CI: Dockerfile, compose file, nginx
 ├── scripts/                       cleans the Allure results before CI publishes them
 ├── docs/ai-workflow.md            how the AI workflow works
 ├── test-cases/                    plain test cases (input for the skill)
@@ -155,6 +172,9 @@ docker compose run --rm tests --project=api
 - **Test data comes from the API.** Toolshop is a shared public demo: other people change its data,
   and the shop re-seeds its database with new ids (it happened while these tests were written).
   Tests read products and categories from the API, or make carts through the API, and never hard-code ids or prices.
+- **CI tests its own copy of the shop.** The public shop can be down, and its bot protection blocks a sign-in from GitHub's machines.
+  The copy starts from the same code and products every time, so a red check points to a change in this repo, not to someone else's server.
+  The commit of the shop is fixed in [shop/Dockerfile](shop/Dockerfile): change `SHOP_COMMIT` to test a newer version.
 - **Schemas accept extra fields.** A new field in a response is a compatible change.
   A missing field or a wrong type breaks the contract and fails the test.
 - **Local Chrome, all engines in CI.** Locally the suite runs on the installed Google Chrome, with desktop and mobile layouts.
@@ -169,5 +189,8 @@ docker compose run --rm tests --project=api
 - Products that other users create through the API can have `description` and `co2_rating` set to `null`,
   but the OpenAPI spec (v5.0.0) types both fields as strings. The GitLab pipeline caught this when such products appeared.
   The schema accepts `null` for these 2 fields, so shared demo data does not break the suite.
+- In the checkout, "Proceed to checkout" can lose a click. The shop looks up the address twice, and the loading message of the second lookup
+  moves the button 58 pixels down. When that happens during the click, the shop stays on the address step.
+  The page object presses Enter on the button, because a key press does not depend on its position.
 - `POST /payment/check` answers "Payment was successful" even to an empty request or an unknown payment method.
   So a UI test cannot use this message alone as proof of a payment: the checkout test also checks the invoice number.

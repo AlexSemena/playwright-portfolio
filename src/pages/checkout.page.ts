@@ -122,7 +122,11 @@ export class CheckoutPage extends BasePage {
       'Go to the payment step',
       async () => {
         // The button is off until the address is complete, so this also waits for the address lookup.
-        await this.proceedToPayment.click();
+        await this.proceedToPayment.click({ trial: true });
+        // The shop looks the address up twice: after the postal code and after the house number. The first answer
+        // turns the button on, then the loading message of the second lookup moves it. A mouse click at that moment
+        // goes down on the button and up next to it, so it is lost. The Enter key does not depend on the position.
+        await this.proceedToPayment.press('Enter');
       },
       { box: true },
     );

@@ -40,22 +40,32 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # Each shard gets its own shop with a new database, so the tests share no data with anyone.
+      # The images are never uploaded: the shop's license does not allow a public copy.
+      - name: Build and start our own copy of the shop
+        run: docker compose --file shop/compose.yml up --build --detach --wait
+
       - name: Build the test image
         run: docker build --tag playwright-portfolio .
 
-      # Without these two secrets the tests that sign in are skipped.
+      # Without the two secrets the tests that sign in are skipped, for example in a pull request from a fork.
+      # The host network lets the browsers open the shop on localhost, the address that its UI expects.
       - name: Run the tests in the container
         env:
           CUSTOMER_EMAIL: ${{ secrets.CUSTOMER_EMAIL }}
           CUSTOMER_PASSWORD: ${{ secrets.CUSTOMER_PASSWORD }}
-          # Cloudflare shows GitHub's runners a bot check after a sign-in in the browser. The API sign-in still runs.
-          SKIP_UI_SIGN_IN: '1'
+          BASE_URL: http://localhost:4200
+          API_URL: http://localhost:8091
         run: >
-          docker run --rm --ipc=host --init
-          --env CUSTOMER_EMAIL --env CUSTOMER_PASSWORD --env SKIP_UI_SIGN_IN
+          docker run --rm --ipc=host --init --network=host
+          --env CUSTOMER_EMAIL --env CUSTOMER_PASSWORD --env BASE_URL --env API_URL
           --volume "${{ github.workspace }}/blob-report:/app/blob-report"
           playwright-portfolio
           --shard=${{ matrix.shard }}/2 --reporter=list,blob
+
+      - name: Show the shop's log
+        if: ${{ failure() }}
+        run: docker compose --file shop/compose.yml logs --tail 200
 
       - name: Upload the shard report
         if: ${{ !cancelled() }}
