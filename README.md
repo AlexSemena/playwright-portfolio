@@ -4,91 +4,58 @@
 [![GitLab pipeline](https://gitlab.com/AlexSemena/playwright-portfolio/badges/main/pipeline.svg)](https://gitlab.com/AlexSemena/playwright-portfolio/-/pipelines)
 [![Allure report](https://img.shields.io/badge/Allure-live_report-brightgreen)](https://alexsemena.github.io/playwright-portfolio/)
 
-**[Open the live test report](https://alexsemena.github.io/playwright-portfolio/)**: the last run on `main`, with steps and history.
+UI and API tests for [Toolshop](https://practicesoftwaretesting.com), a demo shop made for test-automation practice.
+I lead this project from zero with the help of AI agents: page objects, fixtures, API schema checks,
+and a pipeline that starts its own copy of the shop for every run.
 
-UI and API tests for [Toolshop](https://practicesoftwaretesting.com), a public demo shop made for test-automation practice.
-This repo shows how I set up a Playwright Test project from zero, with an AI agent that writes the code: page objects, custom fixtures,
-API tests with Zod schemas, Docker, GitHub Actions, GitLab CI, and an AI workflow that turns plain test cases into specs.
+| | |
+| --- | --- |
+| **Tests** | 58: 32 for the API and 26 for the UI, plus a health check that runs first |
+| **Browsers** | Chromium, Firefox, WebKit and a phone screen, so one full run gives 137 results |
+| **Time** | about 4 minutes on GitHub, with the shop built from its source code |
+| **Planted bugs caught** | [9 of 9](https://github.com/AlexSemena/playwright-portfolio/pull/6). At first the tests caught 5, so the missing checks were added |
+| **Bugs found in the shop** | [6, each with steps to repeat it](#bugs-found-in-the-shop) |
+
+[![The Allure report: the list of tests on the left, the steps of the guest checkout test on the right](docs/images/allure-report.png)](https://alexsemena.github.io/playwright-portfolio/)
+
+**[Open the live report](https://alexsemena.github.io/playwright-portfolio/)** of the last run on `main`, with the steps and the history of every test.
+
+## What is tested
+
+| Area | API | UI |
+| --- | --- | --- |
+| Product list | paging, category filter, 4 sort orders, unknown product | paging, category filter, 4 sort orders, product page |
+| Categories and brands | category tree, brands | filter by category |
+| Search | matches only, and no match is missing | matches only, no match is missing, no results |
+| Cart | full life cycle, 5 kinds of wrong item, unknown cart | add, change the quantity, remove |
+| Guest checkout | invoice and its total, missing and wrong fields | order from cart to invoice number, required fields, address lookup, payment method |
+| Login | sign in, profile, sign out, rejected logins | sign in, sign out, unknown account, empty form, protected page |
+
+Not covered: sign-up, favorites, the orders of a customer, the contact form, the admin pages, and card payments.
+
+## Bugs found in the shop
+
+| Bug | Severity |
+| --- | --- |
+| [The remove button in the cart has no name, and the keyboard cannot reach it](https://github.com/AlexSemena/playwright-portfolio/issues/14) | high for people who use a keyboard or a screen reader |
+| ["Proceed to checkout" can lose a click while the address loads](https://github.com/AlexSemena/playwright-portfolio/issues/13) | medium |
+| [`POST /payment/check` accepts an empty request and an unknown payment method](https://github.com/AlexSemena/playwright-portfolio/issues/12) | medium |
+| [`GET /users/refresh` answers 500 instead of 401 without a valid token](https://github.com/AlexSemena/playwright-portfolio/issues/11) | low |
+| [`description` and `co2_rating` can be `null`, but the spec says string](https://github.com/AlexSemena/playwright-portfolio/issues/10) | low |
+| [`GET /products/search` returns the category without its `slug`](https://github.com/AlexSemena/playwright-portfolio/issues/9) | low |
 
 ## Who does what
 
-Claude Code writes all the code in this repo. I make the decisions:
+I read, edit and approve the code in this repo, and I use separate AI agents to help me.
 
 - **I decide** on the structure, the infrastructure, and the tools and libraries, for example Allure for the public report.
 - **I decide** what to test and how much to cover.
 - **I write the instructions** that the agents follow. They are in [AGENTS.md](AGENTS.md).
-- **Codex reviews** every pull request, and Claude fixes the problems it finds.
-- **I review** every pull request and approve it before it is merged.
+- **Claude Code writes code** for the tasks I give it. Its commits name it as co-author.
+- **Codex reviews** every pull request. It is a separate agent from the one that writes the code, and its findings are fixed before the merge.
+- **I read the changes, edit them where needed, and approve** every pull request before it is merged.
 
 The first version went straight to `main`. Since then, every change goes through a [pull request](https://github.com/AlexSemena/playwright-portfolio/pulls?q=is%3Apr+is%3Amerged).
-
-## What is inside
-
-**Playwright Test**
-
-- Custom fixtures ([src/fixtures/index.ts](src/fixtures/index.ts)): page objects, a typed API client, an option fixture for the API URL,
-  a factory fixture that makes a guest cart through the API, and teardown that deletes the test data.
-- Projects ([playwright.config.ts](playwright.config.ts)): `api`, `chromium`, `mobile` (Pixel 7), and also `firefox` and `webkit` in Docker and CI.
-  A `health` setup project runs first. If the shop's API is down, you get one clear failure, not a red wall of UI tests.
-- Parallel workers, 2 shards in CI, retries in CI only.
-- Reporters: list, HTML and JUnit. Traces and screenshots on failure, video in CI.
-  A failed test also gets its API calls (method, URL, status, time) attached to the report.
-- Custom matchers ([src/fixtures/matchers.ts](src/fixtures/matchers.ts)): `toMatchSchema` (Zod) and `toHaveStatus`.
-  Their failure messages show what is wrong, so a red CI run needs no rerun to understand it.
-
-**Page Object Model**
-
-- Pages ([src/pages](src/pages)) and components ([src/components](src/components)). Pages own locators and actions; tests own assertions.
-- Components handle the phone layout: the header opens the collapsed menu, the filters open the "Filters" panel.
-  The same tests run on desktop and mobile, with no `if` in the tests.
-- Page-object actions run inside `test.step`, so the HTML report reads like a test case.
-
-**API tests** ([tests/api](tests/api))
-
-- Status codes, headers, pagination, filters, sorting and search.
-  Search and filter results are compared with the full catalog, so a product that goes missing fails the test.
-- Zod schemas ([src/api/schemas.ts](src/api/schemas.ts)) give the runtime check and the TypeScript type from one source:
-  a generic pagination envelope, a recursive category tree, and `extend` / `omit` / `pick` for related shapes.
-- Negative cases: 404 for unknown ids, and 422 validation errors as a data-driven table.
-- A full guest-cart lifecycle: create, add, update, remove, delete.
-- Guest orders: the invoice and its total, and the validation errors of a wrong order.
-- Login: sign in, read the profile, sign out, and check that the old token no longer works. Rejected logins return 401.
-- The shop UI sends its filters with the new HTTP `QUERY` method. One test checks that `GET` and `QUERY` return the same products.
-
-**UI tests checked against the API** ([tests/ui](tests/ui))
-
-- UI tests take the expected data from the API, not from hard-coded values.
-  Example: the sort test compares the order on the page with the API order for the same filters.
-- Three sort tests do not use the API at all, so they also catch a bug that the UI and the API share.
-  For the same reason, one search test and one filter test take the expected products from the full catalog, not from the search or the filter.
-- Guest checkout from the cart to the order confirmation ([tests/ui/checkout.spec.ts](tests/ui/checkout.spec.ts)),
-  with the required fields and the address lookup. The cases are in [test-cases/checkout.md](test-cases/checkout.md).
-- Login ([test-cases/login.md](test-cases/login.md)): sign in, sign out, an unknown account, the empty form,
-  and a guest who tries to open the account page.
-
-**Docker and CI**
-
-- [Dockerfile](Dockerfile): the official Playwright image, pinned to the same version as `@playwright/test`. Arguments go to `playwright test`.
-- [GitHub Actions](.github/workflows/playwright.yml): type check and lint, then the tests in the Docker image in 2 shards,
-  then one merged HTML report and one JUnit file as artifacts.
-- **Its own copy of the shop** ([shop/](shop)): each shard builds Toolshop from one fixed commit and starts it with a new database
-  and demo data. So the sign-in tests run in all 4 browser projects, and an outage or a data change of the public shop does not break a pull request.
-- A [small check against the public shop](.github/workflows/public-shop.yml) runs the smoke tests after each merge to `main`.
-- [Allure Report 3](allurerc.mjs) on [GitHub Pages](https://alexsemena.github.io/playwright-portfolio/): each run on `main` publishes it, also when tests fail.
-  The Playwright HTML report stays the tool for debugging, because it has the traces.
-- [GitLab CI](.gitlab-ci.yml): the same suite in the Playwright image, 2 parallel shards, JUnit results in the pipeline "Tests" tab.
-  It tests the public shop and runs on the [GitLab mirror of this repo](https://gitlab.com/AlexSemena/playwright-portfolio) ([pipelines](https://gitlab.com/AlexSemena/playwright-portfolio/-/pipelines)).
-
-**AI workflow** ([docs/ai-workflow.md](docs/ai-workflow.md))
-
-- Plain test cases ([test-cases/cart.md](test-cases/cart.md)) go to a Claude Code skill ([.claude/skills/case-to-spec](.claude/skills/case-to-spec/SKILL.md)).
-  It writes the spec with the repo's page objects and fixtures, runs it on desktop and mobile, and reports to the reviewer.
-  [tests/ui/cart.spec.ts](tests/ui/cart.spec.ts) was made this way.
-- The rules for agents and for people are in [AGENTS.md](AGENTS.md).
-
-**Code quality**
-
-- Strict TypeScript. ESLint with type-aware `typescript-eslint` and `eslint-plugin-playwright`: a missing `await` fails the lint.
 
 ## Run it
 
@@ -133,32 +100,26 @@ docker compose run --rm tests
 docker compose run --rm tests --project=api
 ```
 
-## Project structure
+## What is inside
 
-```text
-.
-├── .claude/skills/case-to-spec/   AI skill: test case -> spec
-├── .github/workflows/             GitHub Actions: the main pipeline and the public shop check
-├── .gitlab-ci.yml                 GitLab CI pipeline
-├── Dockerfile, docker-compose.yml test runner image
-├── playwright.config.ts           projects, reporters, traces
-├── merge.config.ts, allurerc.mjs  merged reports and the public Allure report
-├── shop/                          our own copy of the shop for CI: Dockerfile, compose file, nginx
-├── scripts/                       cleans the Allure results before CI publishes them
-├── docs/ai-workflow.md            how the AI workflow works
-├── test-cases/                    plain test cases (input for the skill)
-├── src/
-│   ├── api/                       API client and Zod schemas
-│   ├── components/                header, filters, cart line
-│   ├── config/                    shop URLs (BASE_URL, API_URL)
-│   ├── fixtures/                  fixtures and custom matchers
-│   ├── pages/                     home (product list), product, cart, checkout, login, account
-│   └── utils/                     money and text helpers, made-up guest data
-└── tests/
-    ├── health.setup.ts            runs before all other projects
-    ├── api/                       products, catalog, carts, guest orders, login
-    └── ui/                        search, sorting, filters, pagination, product details, cart, checkout, login
-```
+- **Fixtures** ([src/fixtures](src/fixtures/index.ts)): page objects, a typed API client, guest carts made through the API, and teardown that deletes the test data.
+- **Page objects** ([src/pages](src/pages), [src/components](src/components)): pages own locators and actions, tests own assertions.
+  Components handle the phone layout, so the same tests run on desktop and mobile with no `if`.
+  Actions run inside `test.step`, so the report reads like a test case.
+- **API schemas** ([src/api/schemas.ts](src/api/schemas.ts)): Zod gives the runtime check and the TypeScript type from one source.
+- **Custom matchers** ([src/fixtures/matchers.ts](src/fixtures/matchers.ts)): `toMatchSchema` and `toHaveStatus`.
+  Their messages show what is wrong, so a red CI run needs no rerun to understand it.
+- **Two sources for the expected result**: most UI tests compare the page with the API. The search, filter and sort tests also check against the full catalog
+  or the plain order of prices and names, so they catch a bug that the UI and the API share.
+- **Reports**: [Allure 3](allurerc.mjs) on GitHub Pages for everyone. The Playwright HTML report, with traces and videos of failed tests, for debugging.
+  A failed test also gets its API calls attached.
+- **GitHub Actions** ([playwright.yml](.github/workflows/playwright.yml)): type check and lint, then the tests in Docker in 2 shards, then one merged report.
+  Each shard builds [its own copy of the shop](shop) from one fixed commit, with a new database.
+  A [small check](.github/workflows/public-shop.yml) runs the smoke tests against the public shop after each merge to `main`.
+- **GitLab CI** ([.gitlab-ci.yml](.gitlab-ci.yml)): the same suite against the public shop, on the [GitLab mirror](https://gitlab.com/AlexSemena/playwright-portfolio).
+- **AI workflow** ([docs/ai-workflow.md](docs/ai-workflow.md)): a [skill](.claude/skills/case-to-spec/SKILL.md) turns a [plain test case](test-cases/cart.md)
+  into a [spec](tests/ui/cart.spec.ts) that follows the rules of this repo.
+- **Code quality**: strict TypeScript and type-aware ESLint. A missing `await` fails the lint.
 
 ## Design decisions
 
@@ -180,17 +141,29 @@ docker compose run --rm tests --project=api
 - **Local Chrome, all engines in CI.** Locally the suite runs on the installed Google Chrome, with desktop and mobile layouts.
   The Docker image adds Firefox and WebKit.
 
-## Found while writing the tests
+## Project structure
 
-- `/products/search` returns `category` without `slug`, while `/products` and `/products/{id}` include it.
-  The schema shows the difference (`SearchProductSchema`).
-- The remove button in the cart has no text, no accessible name and no `data-test`. That is also a problem for screen-reader users.
-- The product list sends its filters with the HTTP `QUERY` method and a JSON body, not as URL parameters.
-- Products that other users create through the API can have `description` and `co2_rating` set to `null`,
-  but the OpenAPI spec (v5.0.0) types both fields as strings. The GitLab pipeline caught this when such products appeared.
-  The schema accepts `null` for these 2 fields, so shared demo data does not break the suite.
-- In the checkout, "Proceed to checkout" can lose a click. The shop looks up the address twice, and the loading message of the second lookup
-  moves the button 58 pixels down. When that happens during the click, the shop stays on the address step.
-  The page object presses Enter on the button, because a key press does not depend on its position.
-- `POST /payment/check` answers "Payment was successful" even to an empty request or an unknown payment method.
-  So a UI test cannot use this message alone as proof of a payment: the checkout test also checks the invoice number.
+```text
+.
+├── .claude/skills/case-to-spec/   AI skill: test case -> spec
+├── .github/workflows/             GitHub Actions: the main pipeline and the public shop check
+├── .gitlab-ci.yml                 GitLab CI pipeline
+├── Dockerfile, docker-compose.yml test runner image
+├── playwright.config.ts           projects, reporters, traces
+├── merge.config.ts, allurerc.mjs  merged reports and the public Allure report
+├── shop/                          our own copy of the shop for CI: Dockerfile, compose file, nginx
+├── scripts/                       cleans the Allure results before CI publishes them
+├── docs/                          how the AI workflow works, images for this page
+├── test-cases/                    plain test cases (input for the skill)
+├── src/
+│   ├── api/                       API client and Zod schemas
+│   ├── components/                header, filters, cart line
+│   ├── config/                    shop URLs (BASE_URL, API_URL)
+│   ├── fixtures/                  fixtures and custom matchers
+│   ├── pages/                     home (product list), product, cart, checkout, login, account
+│   └── utils/                     money and text helpers, made-up guest data
+└── tests/
+    ├── health.setup.ts            runs before all other projects
+    ├── api/                       products, catalog, carts, guest orders, login
+    └── ui/                        search, sorting, filters, pagination, product details, cart, checkout, login
+```
