@@ -49,7 +49,7 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
 
 1. Open the pull request.
 2. Run the `code-reviewer` agent with the pull request number, and nothing else: your own opinion would influence it.
-   It posts its comments and a verdict. In a tool without Claude Code agents, start a new session with `.claude/agents/code-reviewer.md` as the instructions.
+   It posts its comments and a verdict. If your tool does not list that agent, start a new agent or session with `.claude/agents/code-reviewer.md` as its instructions.
 3. Fix every P1 and P2 comment, or reply with the reason when a comment is wrong. Reply to each one with the commit that fixes it, and push.
 4. Run the agent again, until its verdict is "approved". After 3 rounds without an approval, or when a comment "needs the owner", ask the owner.
 5. Only then ask Codex, with the comment `@codex review`.
