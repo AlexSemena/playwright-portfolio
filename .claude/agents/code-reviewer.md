@@ -52,7 +52,7 @@ Run `npm run check`, and run the changed tests once on each project that they be
 
 To prove a problem, plant the bug, run the test, and put every file back:
 
-- In `tests/api`: set `API_URL` to a small fake API outside the repo that changes the answer of the real one.
+- In `tests/api`: start a small fake API outside the repo that changes the answer of the real one, and run `API_URL=<its address> npx playwright test <spec> --project=api`. Do not use `test:shop` here, because it sets its own `API_URL`. Check that the fake API got calls.
 - In `tests/ui`: change the answer for the browser too, with `page.route`. `API_URL` reaches only the expected values, because the shop's website has its own API address.
 
 Afterwards delete `test-results/` and `playwright-report/`: they can hold secrets.
