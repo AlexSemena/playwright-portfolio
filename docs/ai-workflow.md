@@ -28,6 +28,32 @@ Because the rules live in the repo, they also work for other tools that read AGE
 - The test has no sleeps, no `force: true` and no `if` on the screen size.
 - The test passes 20 times in a row on `chromium` and `mobile`.
 
+## Two reviews before mine
+
+The agent that writes the code does not review it. Every pull request goes through two other agents first:
+
+```mermaid
+flowchart LR
+  PR[Pull request] --> CR{Code reviewer}
+  CR -- comments --> Fix[Fix and push]
+  Fix --> CR
+  CR -- approved --> Codex{Codex}
+  Codex -- comments --> Fix
+  Codex -- no problems --> Me[I read it and decide]
+```
+
+1. **The Code reviewer** ([code-reviewer.md](../.claude/agents/code-reviewer.md)) starts with an empty context: it sees the pull request, not the conversation that produced it.
+   It checks that the tests can fail, that the text is true and that the rules are followed. Then it posts comments with a level (P1, P2, P3) and a verdict.
+   GitHub does not let an account approve its own pull request, so the verdict is in the text of the review and in a "Code reviewer" status on the commit.
+2. **Codex** gets the pull request only after that approval. It is a different model from a different company, so it has other blind spots.
+
+**The Code reviewer learns.** Its [memory](../.claude/agent-memory/code-reviewer/MEMORY.md) is a file in this repo. Before each review it reads the new comments, also those from Codex and from me.
+What it missed becomes a check for the next time, a wrong comment goes on the "not a problem" list, and places with many problems move up.
+When the same mistake comes back, it proposes a lasting fix, for example a helper or a lint rule, and I decide.
+
+Before its first use, the agent ran on two old pull requests (1 and 6) without seeing their comments. The first version found 2 of the 4 real problems that Codex had found there.
+Its instructions were changed because of that, and in the next run on pull request 1 it found the other 2 as well.
+
 ## Example in this repo
 
 - Input: [test-cases/cart.md](../test-cases/cart.md), cases TC-CART-01 to TC-CART-03.
@@ -42,5 +68,6 @@ Because the rules live in the repo, they also work for other tools that read AGE
 ## Limits
 
 - The agent can misread a case. The human review is the gate, not the agent.
+- The reviewing agents can miss a problem too. Two approvals from agents do not merge anything.
 - The agent needs the live shop to check new locators, so it does not work offline.
 - If the shop and the case disagree, the agent must stop and report a possible bug. The review checks that it did not "fix" the expectation.

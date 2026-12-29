@@ -14,6 +14,7 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
 - `scripts/clean-allure-results.mts` cleans the public Allure report. If a test types or attaches a new secret, add it there.
 - `shop/` builds and starts a private copy of the shop. CI tests that copy. Never push its images or upload them as artifacts: the shop's license does not allow it.
 - `test-cases/` holds plain test cases. The `case-to-spec` skill turns them into specs.
+- `.claude/agents/code-reviewer.md` is the Code reviewer, the agent that reviews every pull request before Codex. Its memory is in `.claude/agent-memory/code-reviewer/`: only that agent changes it.
 
 ## Commands
 
@@ -42,5 +43,15 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
 - New and changed tests pass 20 times in a row, so a flaky test does not get in: `npx playwright test <spec> --repeat-each=20 --workers=2`.
   Two workers keep the load on the shared shop low.
   UI tests do this on `chromium` and `mobile`. A skipped test does not count as passed.
-- After the pull request is open, ask Codex for a review with the comment `@codex review`.
-  Fix the problems it finds. If a comment is wrong, reply with the reason.
+- The pull request went through both reviews below, and both cover its latest commit.
+
+## Review of a pull request
+
+1. Open the pull request.
+2. Run the `code-reviewer` agent with the pull request number, and nothing else: your own opinion would influence it.
+   It posts its comments and a verdict. In a tool without Claude Code agents, start a new session with `.claude/agents/code-reviewer.md` as the instructions.
+3. Fix every P1 and P2 comment, or reply with the reason when a comment is wrong. Reply to each one with the commit that fixes it, and push.
+4. Run the agent again, until its verdict is "approved". After 3 rounds without an approval, or when a comment "needs the owner", ask the owner.
+5. Only then ask Codex, with the comment `@codex review`.
+6. Fix what Codex finds, or reply with the reason. Then go back to step 2: the Code reviewer checks the fix and learns from what it missed.
+7. When both have no open comments on the latest commit, the owner reads the pull request and decides about the merge. An approval of an agent never replaces that.
