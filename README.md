@@ -1,6 +1,7 @@
 # Playwright + TypeScript test automation
 
 [![Playwright tests](https://github.com/AlexSemena/playwright-portfolio/actions/workflows/playwright.yml/badge.svg)](https://github.com/AlexSemena/playwright-portfolio/actions/workflows/playwright.yml)
+[![Nightly](https://github.com/AlexSemena/playwright-portfolio/actions/workflows/nightly.yml/badge.svg)](https://github.com/AlexSemena/playwright-portfolio/actions/workflows/nightly.yml)
 [![GitLab pipeline](https://gitlab.com/AlexSemena/playwright-portfolio/badges/main/pipeline.svg)](https://gitlab.com/AlexSemena/playwright-portfolio/-/pipelines)
 [![Allure report](https://img.shields.io/badge/Allure-live_report-brightgreen)](https://alexsemena.github.io/playwright-portfolio/)
 
@@ -13,6 +14,7 @@ and a pipeline that starts its own copy of the shop for every run.
 | **Tests** | 58: 32 for the API and 26 for the UI, plus a health check that runs first |
 | **Browsers** | Chromium, Firefox, WebKit and a phone screen, so one full run gives 137 results |
 | **Time** | about 4 minutes on GitHub, with the shop built from its source code |
+| **Every night** | all tests 3 times without retries, to find flaky tests, and a [load test](load/guest-journey.ts) with 50 guests at the same time |
 | **Planted bugs caught** | [9 of 9](https://github.com/AlexSemena/playwright-portfolio/pull/6). At first the tests caught 5, so the missing checks were added |
 | **Bugs found in the shop** | [6, each with steps to repeat it](#bugs-found-in-the-shop) |
 
@@ -83,6 +85,7 @@ With Docker you can start the same copy of the shop that CI uses. The first star
 ```bash
 npm run shop:up         # UI on http://localhost:4200, API on http://localhost:8091
 npm run test:shop       # the tests against this copy
+npm run test:load       # the load test against this copy, about 1 minute
 npm run shop:down       # stop it and remove its data
 ```
 
@@ -115,7 +118,12 @@ docker compose run --rm tests --project=api
   A failed test also gets its API calls attached.
 - **GitHub Actions** ([playwright.yml](.github/workflows/playwright.yml)): type check and lint, then the tests in Docker in 2 shards, then one merged report.
   Each shard builds [its own copy of the shop](shop) from one fixed commit, with a new database.
-  A [small check](.github/workflows/public-shop.yml) runs the smoke tests against the public shop after each merge to `main`.
+  A [small check](.github/workflows/public-shop.yml) runs the smoke tests against the public shop after each merge to `main` and every night.
+- **Nightly run** ([nightly.yml](.github/workflows/nightly.yml)): the main workflow retries a failed test, so a flaky test can stay hidden.
+  Every night all tests run 3 times without retries.
+- **Load test** ([guest-journey.ts](load/guest-journey.ts)): [k6](https://grafana.com/docs/k6/latest/) sends 50 guests through the API at the same time, from the product list to a full cart.
+  It fails when a request fails, when an answer is wrong, or when 95% of the answers of a step do not come within 100 ms.
+  It can only reach our own copy of the shop: the public shop is someone else's server.
 - **GitLab CI** ([.gitlab-ci.yml](.gitlab-ci.yml)): the same suite against the public shop, on the [GitLab mirror](https://gitlab.com/AlexSemena/playwright-portfolio).
 - **AI workflow** ([docs/ai-workflow.md](docs/ai-workflow.md)): a [skill](.claude/skills/case-to-spec/SKILL.md) turns a [plain test case](test-cases/cart.md)
   into a [spec](tests/ui/cart.spec.ts) that follows the rules of this repo.
@@ -146,12 +154,13 @@ docker compose run --rm tests --project=api
 ```text
 .
 ├── .claude/skills/case-to-spec/   AI skill: test case -> spec
-├── .github/workflows/             GitHub Actions: the main pipeline and the public shop check
+├── .github/workflows/             GitHub Actions: the main pipeline, the nightly run and the public shop check
 ├── .gitlab-ci.yml                 GitLab CI pipeline
 ├── Dockerfile, docker-compose.yml test runner image
 ├── playwright.config.ts           projects, reporters, traces
 ├── merge.config.ts, allurerc.mjs  merged reports and the public Allure report
 ├── shop/                          our own copy of the shop for CI: Dockerfile, compose file, nginx
+├── load/                          k6 load test
 ├── scripts/                       cleans the Allure results before CI publishes them
 ├── docs/                          how the AI workflow works, images for this page
 ├── test-cases/                    plain test cases (input for the skill)

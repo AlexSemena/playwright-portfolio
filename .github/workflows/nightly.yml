@@ -1,0 +1,81 @@
+name: Nightly
+
+# Two slow checks that nobody waits for, both against our own copy of the shop:
+# - all tests 3 times without retries, to find a flaky test that a retry hides in the main workflow
+# - the load test
+# They also run on a pull request that changes this file, the load test or the shop, so a mistake does not wait for the night.
+on:
+  schedule:
+    - cron: '23 2 * * *' # UTC, and not on the full hour: GitHub is busy then and starts late
+  workflow_dispatch:
+  pull_request:
+    paths: ['.github/workflows/nightly.yml', 'load/**', 'shop/**']
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  flaky:
+    name: All tests 3 times without retries
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and start our own copy of the shop
+        run: docker compose --file shop/compose.yml up --build --detach --wait
+
+      - name: Build the test image
+        run: docker build --tag playwright-portfolio .
+
+      - name: Run the tests in the container
+        env:
+          CUSTOMER_EMAIL: ${{ secrets.CUSTOMER_EMAIL }}
+          CUSTOMER_PASSWORD: ${{ secrets.CUSTOMER_PASSWORD }}
+          BASE_URL: http://localhost:4200
+          API_URL: http://localhost:8091
+        run: >
+          docker run --rm --ipc=host --init --network=host
+          --env CUSTOMER_EMAIL --env CUSTOMER_PASSWORD --env BASE_URL --env API_URL
+          --volume "${{ github.workspace }}/playwright-report:/app/playwright-report"
+          playwright-portfolio
+          --repeat-each=3 --retries=0
+
+      - name: Show the shop's log
+        if: ${{ failure() }}
+        run: docker compose --file shop/compose.yml logs --tail 200
+
+      - name: Upload the HTML report
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report
+          retention-days: 14
+
+  load:
+    name: Load test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build and start our own copy of the shop
+        run: docker compose --file shop/compose.yml up --build --detach --wait
+
+      # `shell: bash` turns on pipefail. Without it the step has the result of `tee`, so a failed load test looks green.
+      - name: Run the load test
+        shell: bash
+        run: docker compose --file shop/compose.yml run --rm load | tee load-test.txt
+
+      - name: Show the result on the page of the run
+        if: ${{ !cancelled() }}
+        run: printf '```text\n%s\n```\n' "$(cat load-test.txt)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show the shop's log
+        if: ${{ failure() }}
+        run: docker compose --file shop/compose.yml logs --tail 200
