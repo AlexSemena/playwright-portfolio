@@ -2,6 +2,7 @@
 #
 #   npm run shop:up      builds and starts it: UI on http://localhost:4200, API on http://localhost:8091
 #   npm run test:shop    runs the tests against it
+#   npm run test:load    starts it if needed, and runs the load test against it
 #   npm run shop:down    stops and removes it
 #
 # The ports are open on this machine only: the shop's license does not allow a public copy.
@@ -51,3 +52,14 @@ services:
       interval: 2s
       timeout: 5s
       retries: 60
+
+  # The load test. It has a profile, so `up` does not start it. It opens the shop inside this network only.
+  load:
+    image: grafana/k6:2.4.0
+    profiles: [load]
+    command: run --quiet --no-usage-report /load/guest-journey.ts
+    volumes:
+      - ../load:/load:ro
+    depends_on:
+      web:
+        condition: service_healthy

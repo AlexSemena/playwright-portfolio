@@ -2,7 +2,7 @@
 
 The `code-reviewer` agent reads this file before each review and updates it after. How it works: [code-reviewer.md](../../agents/code-reviewer.md).
 
-**Merged pull requests read:** 1, 2, 3, 4, 5, 6, 7, 8
+**Merged pull requests read:** 1, 2, 3, 4, 5, 6, 7, 8, 15, 16
 
 ## Hot spots
 
@@ -10,7 +10,7 @@ Where the problems come from. Look here first.
 
 | Place | Problems | Pull requests | Check first |
 | --- | --- | --- | --- |
-| Tests that stay green when the shop is wrong | 7 | 1, 5, 6 | Empty lists, an expected list from the same API, skipped tests |
+| Tests that stay green when the shop is wrong | 9 | 1, 5, 6, 18 | Empty lists, an expected list from the same API, skipped tests, answers from the cache |
 | API answers without a schema check | 2 | 1 | Error and sign-out answers, not only the good ones |
 | More than one page of results | 1 | 6 | Do both sides of a comparison read all pages? |
 | Instructions and docs for the agents | 7 | 16 | Run each command as written, search for each name, think of two open pull requests and of a fork |
@@ -29,6 +29,10 @@ Where the problems come from. Look here first.
 - **`API_URL` is for the tests only.** The browser calls the API address that is built into the shop's website. A fake API behind `API_URL` changes only the expected values of a UI test, so the test fails also when it would miss the real bug (16).
 - **Names in another file.** When a text points to a heading or a field of another file, search for it there (16).
 - **Settings outside the repo.** No file shows them. Look at what really happened on the pull request: the summary comment of Codex says what started its review (16).
+- **Answers from the cache.** The shop keeps the product list, a search and a product page for 5 minutes. When all users of a load test ask for the same thing, the database is asked once. Plant a slow query inside the shop's `remember(...)`, because a delay in front of the shop does not show this. Start with an empty cache, and count the answers that miss it: a limit on 95% of the answers sees them only when they are more than 5% (18).
+- **Random choices.** When a test picks its data at random, a rare choice can fail on a correct shop, and 20 green runs may never pick it. List every value that it can pick, and ask a healthy shop for each one (18).
+- **The name of a check.** Compare each word of the name with the code. "Cart has 2 of the product" looked only at the quantity, so a wrong product passed (18).
+- **A second shop.** When a shop already runs on this machine, start your own one next to it to plant bugs: another `--project-name`, and an override file outside the repo with `ports: !reset []` (18).
 - **Files that every pull request changes.** Try the merge of two branches that both change the file (16).
 
 ## Not a problem
@@ -45,6 +49,7 @@ The agent proposes, the owner decides.
 | One helper that checks the status and the schema, and returns the typed body | Rule 7 was forgotten twice in one pull request. With the helper nobody has to remember it | open |
 | Check the sort order over all pages in the API tests | They read page 1 only, so a shop that sorts inside each page passes | open |
 | One command that prepares a review: it checks that the branch is from this repo, has the latest commit and contains `main`, and lists the comments that the memory does not know | The first two reviews with these instructions found 6 problems in them, and Codex found 1. A script does these steps the same way each time, and the text gets shorter | open |
+| One command that plants a bug with a name in the private shop, runs one spec, and takes the bug out | Pull requests 6, 16, 17 and 18 each did this by hand, with tools that were thrown away. "Tests that stay green when the shop is wrong" is still the biggest hot spot | open |
 
 ## Track record
 
@@ -54,3 +59,5 @@ The agent proposes, the owner decides.
 | --- | --- | --- |
 | 1, dry run on its first version | 4 | 0 of the 3 problems that Codex found. The first version of this agent missed 2 |
 | 6, dry run before the Codex review | 5 | 0 of the 1 problem that Codex found |
+| 15 | not reviewed by this agent | Codex found nothing |
+| 16 | 6 | Not known. Codex found 1 problem before the first review, and had no credits left to check after the approval |

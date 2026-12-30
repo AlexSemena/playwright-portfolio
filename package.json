@@ -12,6 +12,7 @@
     "test:ui": "playwright test --project=chromium --project=mobile",
     "test:smoke": "playwright test --grep @smoke",
     "test:shop": "BASE_URL=http://localhost:4200 API_URL=http://localhost:8091 playwright test",
+    "test:load": "docker compose --file shop/compose.yml run --rm load",
     "shop:up": "docker compose --file shop/compose.yml up --build --detach --wait",
     "shop:down": "docker compose --file shop/compose.yml down",
     "report": "playwright show-report",
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "1.65.2",
+    "@types/k6": "^2.4.1",
     "@types/node": "^22.20.7",
     "allure": "^3.34.1",
     "allure-playwright": "^3.17.0",

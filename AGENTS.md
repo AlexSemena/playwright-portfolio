@@ -13,6 +13,7 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
 - `tests/api` holds API tests, `tests/ui` holds UI tests. `tests/health.setup.ts` is a health check that the other projects depend on.
 - `scripts/clean-allure-results.mts` cleans the public Allure report. If a test types or attaches a new secret, add it there.
 - `shop/` builds and starts a private copy of the shop. CI tests that copy. Never push its images or upload them as artifacts: the shop's license does not allow it.
+- `load/` holds the k6 load test. k6 runs it in Docker, not Node.js, so it can import k6's own modules and files in `load/`, but nothing from `src/` or `node_modules/`.
 - `test-cases/` holds plain test cases. The `case-to-spec` skill turns them into specs.
 - `.claude/agents/code-reviewer.md` is the Code reviewer, the agent that reviews every pull request before Codex. Its memory is in `.claude/agent-memory/code-reviewer/`: only that agent changes it.
 
@@ -21,6 +22,7 @@ Rules for AI coding agents (Claude Code, Codex, Cursor, Copilot) and for people 
 - `npm test` runs all tests on the installed Google Chrome (no browser download).
 - `npx playwright test tests/ui/cart.spec.ts --project=chromium` runs one file on one project.
 - `npm run shop:up` starts a private copy of the shop in Docker, `npm run test:shop` runs the tests against it, and `npm run shop:down` removes it.
+- `npm run test:load` runs the load test against that copy. Never point it at the public shop: that is someone else's server.
 - `npm run check` runs the type check and ESLint. Run it before you finish.
 
 ## Rules for test code
