@@ -2,7 +2,7 @@
 
 The `code-reviewer` agent reads this file before each review and updates it after. How it works: [code-reviewer.md](../../agents/code-reviewer.md).
 
-**Merged pull requests read:** 1, 2, 3, 4, 5, 6, 7, 8, 15, 16
+**Merged pull requests read:** 1, 2, 3, 4, 5, 6, 7, 8, 15, 16, 17, 18
 
 ## Hot spots
 
@@ -49,7 +49,7 @@ The agent proposes, the owner decides.
 | Proposal | Why | State |
 | --- | --- | --- |
 | One helper that checks the status and the schema, and returns the typed body | Rule 7 was forgotten twice in one pull request. With the helper nobody has to remember it | open |
-| Check the sort order over all pages in the API tests | They read page 1 only, so a shop that sorts inside each page passes | in 17, not merged yet |
+| Check the sort order over all pages in the API tests | They read page 1 only, so a shop that sorts inside each page passes | done in 17 |
 | One command that prepares a review: it checks that the branch is from this repo, has the latest commit and contains `main`, and lists the comments that the memory does not know | The first two reviews with these instructions found 6 problems in them, and Codex found 1. A script does these steps the same way each time, and the text gets shorter | open |
 | One command that plants a bug with a name in the private shop, runs one spec, and takes the bug out | Pull requests 6, 16, 17 and 18 each did this by hand, with tools that were thrown away. "Tests that stay green when the shop is wrong" is still the biggest hot spot | open |
 
@@ -63,3 +63,5 @@ The agent proposes, the owner decides.
 | 6, dry run before the Codex review | 5 | 0 of the 1 problem that Codex found |
 | 15 | not reviewed by this agent | Codex found nothing |
 | 16 | 6 | Not known. Codex found 1 problem before the first review, and had no credits left to check after the approval |
+| 17 | 0 | 0. Codex found nothing |
+| 18 | 2 | 0. Codex found nothing |

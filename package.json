@@ -2,6 +2,7 @@
   "name": "playwright-portfolio",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "description": "Playwright + TypeScript test automation demo for the Toolshop practice shop: page objects, custom fixtures, API tests with Zod schemas, Docker, GitHub Actions and GitLab CI.",
   "engines": {
     "node": ">=22.18"
