@@ -179,3 +179,8 @@ docker compose run --rm tests --project=api
     ├── api/                       products, catalog, carts, guest orders, login
     └── ui/                        search, sorting, filters, pagination, product details, cart, checkout, login
 ```
+
+## License
+
+The code in this repo is under the [MIT license](LICENSE). The shop is not part of it: its code is not here, and it has
+[its own license](https://github.com/testsmith-io/practice-software-testing/blob/main/LICENSE).
