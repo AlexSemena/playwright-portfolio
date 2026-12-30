@@ -30,7 +30,7 @@ Because the rules live in the repo, they also work for other tools that read AGE
 
 ## Two reviews before mine
 
-The agent that writes the code does not review it. Every pull request goes through two other agents first:
+The agent that writes the code does not review it. A pull request goes through two other agents first. Codex is skipped only when I say so, for example when its credits are used up:
 
 ```mermaid
 flowchart LR

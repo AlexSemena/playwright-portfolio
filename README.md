@@ -54,7 +54,9 @@ I read, edit and approve the code in this repo, and I use separate AI agents to 
 - **I decide** what to test and how much to cover.
 - **I write the instructions** that the agents follow. They are in [AGENTS.md](AGENTS.md).
 - **Claude Code writes code** for the tasks I give it. Its commits name it as co-author.
-- **Codex reviews** every pull request. It is a separate agent from the one that writes the code, and its findings are fixed before the merge.
+- **The [Code reviewer](.claude/agents/code-reviewer.md) reviews** every pull request since [#16](https://github.com/AlexSemena/playwright-portfolio/pull/16).
+  It is a separate agent from the one that writes the code. Its findings are fixed before the merge, and it [keeps its lessons](.claude/agent-memory/code-reviewer/MEMORY.md) for the next review.
+- **Codex gives a second opinion** on most pull requests. It is an agent from another company, so it notices other things.
 - **I read the changes, edit them where needed, and approve** every pull request before it is merged.
 
 The first version went straight to `main`. Since then, every change goes through a [pull request](https://github.com/AlexSemena/playwright-portfolio/pulls?q=is%3Apr+is%3Amerged).
@@ -153,6 +155,7 @@ docker compose run --rm tests --project=api
 
 ```text
 .
+├── .claude/agents/                the Code reviewer: reviews every pull request
 ├── .claude/skills/case-to-spec/   AI skill: test case -> spec
 ├── .github/workflows/             GitHub Actions: the main pipeline, the nightly run and the public shop check
 ├── .gitlab-ci.yml                 GitLab CI pipeline
